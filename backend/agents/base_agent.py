@@ -2,22 +2,23 @@
 Base Agent class.
 All 16 specialized agents inherit from this base class.
 Provides: LLM client, ChromaDB access, WebSocket event emission,
-retry logic, and standardized logging.
+retry logic, standardized logging, and JSON parsing utilities.
 """
 from __future__ import annotations
 
 import asyncio
+import json
+import re
 import time
 from abc import ABC, abstractmethod
-from typing import Any, Optional
+from typing import Any, List, Optional
 
 from loguru import logger
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from backend.core.llm_client import get_llm
-from backend.core.vector_store import get_collection
 from backend.core.schemas import AgentFinding, AgentLayer
-from backend.api.ws import emit_event
+from backend.api.ws import ws_manager
 
 
 class BaseAgent(ABC):
@@ -129,3 +130,48 @@ class BaseAgent(ABC):
     @property
     def findings(self) -> list[AgentFinding]:
         return self._findings
+
+    def _safe_parse_json(self, raw: str) -> List[dict]:
+        """
+        Robustly extracts a JSON array from LLM output.
+        Handles cases where the model wraps JSON in ```json ... ``` markdown.
+        """
+        # Try to extract JSON from markdown code blocks first
+        match = re.search(r"```(?:json)?\s*([\[\{].*?)\s*```", raw, re.DOTALL)
+        if match:
+            raw = match.group(1)
+        # Try raw JSON extraction (any [...] in the output)
+        match = re.search(r"(\[.*\])", raw, re.DOTALL)
+        if match:
+            raw = match.group(1)
+        try:
+            result = json.loads(raw)
+            if isinstance(result, list):
+                return result
+            if isinstance(result, dict):
+                return [result]
+        except json.JSONDecodeError:
+            logger.warning(f"[{self.__class__.__name__}] Could not parse JSON from LLM output. Returning raw.")
+        return []
+
+    async def emit_event(
+        self,
+        session_id: Optional[str],
+        event_type: str,
+        agent_name: str,
+        agent_layer: str,
+        data: dict,
+    ) -> None:
+        """Emit a WebSocket event to all connected frontends for this session."""
+        if not session_id:
+            return
+        payload = {
+            "event_type": event_type,
+            "agent_name": agent_name,
+            "agent_layer": agent_layer,
+            "data": data,
+        }
+        try:
+            await ws_manager.broadcast(session_id, payload)
+        except Exception as e:
+            logger.warning(f"[BaseAgent] WS emit failed: {e}")
