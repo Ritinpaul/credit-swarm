@@ -21,9 +21,10 @@ api.interceptors.response.use(
 // ── Endpoints ────────────────────────────────────────────────────────────────
 
 /** Upload company documents. Returns { analysis_id, company_name, ... } */
-export async function uploadDocuments(companyName, files) {
+export async function uploadDocuments(companyName, files, sector = '') {
   const form = new FormData()
   form.append('company_name', companyName)
+  if (sector) form.append('sector', sector)
   files.forEach((f) => form.append('files', f))
   const { data } = await api.post('/api/upload', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
@@ -47,6 +48,15 @@ export async function getAnalysis(analysisId) {
 export async function getAgents() {
   const { data } = await api.get('/api/agents')
   return data
+}
+
+/** Get full CAM download URL. */
+export function getCAMDocxUrl(analysisId) {
+  return `${api.defaults.baseURL}/api/cam/${analysisId}/docx`
+}
+
+export function getCAMPdfUrl(analysisId) {
+  return `${api.defaults.baseURL}/api/cam/${analysisId}/pdf`
 }
 
 export default api
