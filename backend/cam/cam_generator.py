@@ -1,0 +1,323 @@
+"""
+CAM DOCX Generator — Professional Credit Appraisal Memorandum in Word format.
+
+Uses python-docx to produce a well-formatted, bank-grade CAM document
+containing all pipeline outputs: scores, verdict, rationale, conditions, etc.
+"""
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict
+
+from docx import Document
+from docx.shared import Inches, Pt, Cm, RGBColor
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from loguru import logger
+
+
+# ─── Style Helpers ────────────────────────────────────────────────────────────
+
+def _set_cell_shading(cell, hex_color: str):
+    """Apply background shading to a table cell."""
+    from docx.oxml.ns import qn
+    from docx.oxml import OxmlElement
+    shading = OxmlElement("w:shd")
+    shading.set(qn("w:fill"), hex_color)
+    shading.set(qn("w:val"), "clear")
+    cell._tc.get_or_add_tcPr().append(shading)
+
+
+def _add_styled_table(doc: Document, headers: list, rows: list, col_widths: list | None = None):
+    """Add a formatted table with header row shading."""
+    table = doc.add_table(rows=1 + len(rows), cols=len(headers))
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    table.style = "Table Grid"
+
+    # Header row
+    for i, header in enumerate(headers):
+        cell = table.rows[0].cells[i]
+        cell.text = header
+        for para in cell.paragraphs:
+            for run in para.runs:
+                run.bold = True
+                run.font.size = Pt(10)
+                run.font.color.rgb = RGBColor(255, 255, 255)
+        _set_cell_shading(cell, "1e3a5f")
+
+    # Data rows
+    for r, row_data in enumerate(rows):
+        for c, value in enumerate(row_data):
+            cell = table.rows[r + 1].cells[c]
+            cell.text = str(value)
+            for para in cell.paragraphs:
+                for run in para.runs:
+                    run.font.size = Pt(10)
+
+    if col_widths:
+        for i, width in enumerate(col_widths):
+            for row in table.rows:
+                row.cells[i].width = Cm(width)
+
+    return table
+
+
+def _add_section_heading(doc: Document, text: str, level: int = 2):
+    """Add a styled section heading."""
+    heading = doc.add_heading(text, level=level)
+    for run in heading.runs:
+        run.font.color.rgb = RGBColor(30, 58, 95)
+    return heading
+
+
+def _verdict_label(verdict: str) -> str:
+    """Human-friendly verdict label."""
+    labels = {
+        "APPROVE": "✅ APPROVED",
+        "CONDITIONAL_APPROVE": "⚠️ CONDITIONALLY APPROVED",
+        "REJECT": "❌ REJECTED",
+        "ESCALATE_SENIOR": "🔼 ESCALATED TO SENIOR MANAGEMENT",
+    }
+    return labels.get(verdict, verdict)
+
+
+# ─── Main Generator ──────────────────────────────────────────────────────────
+
+def generate_cam_docx(state: Dict[str, Any], output_dir: Path) -> Path:
+    """
+    Generate a professional Credit Appraisal Memorandum as .docx.
+
+    Args:
+        state: Full CreditState dict from LangGraph orchestrator
+        output_dir: Directory to write the output file
+
+    Returns:
+        Path to the generated .docx file
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+    analysis_id = state.get("analysis_id", "unknown")
+    docx_path = output_dir / f"{analysis_id}.docx"
+
+    doc = Document()
+
+    # ── Page margins ──────────────────────────────────────────────────────────
+    for section in doc.sections:
+        section.top_margin = Cm(2)
+        section.bottom_margin = Cm(2)
+        section.left_margin = Cm(2.5)
+        section.right_margin = Cm(2.5)
+
+    # ── Title Block ───────────────────────────────────────────────────────────
+    title = doc.add_heading("CREDIT APPRAISAL MEMORANDUM", level=0)
+    title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    for run in title.runs:
+        run.font.color.rgb = RGBColor(30, 58, 95)
+        run.font.size = Pt(22)
+
+    subtitle = doc.add_paragraph()
+    subtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = subtitle.add_run("Intelli-Credit AI — Multi-Agent Analysis Report")
+    run.font.size = Pt(12)
+    run.font.color.rgb = RGBColor(100, 100, 100)
+    run.italic = True
+
+    doc.add_paragraph()  # spacer
+
+    # ── Metadata Table ────────────────────────────────────────────────────────
+    company = state.get("company_name", "Unknown Company")
+    verdict = state.get("verdict", "UNKNOWN")
+    score = state.get("overall_score", "N/A")
+    grade = state.get("credit_grade", "N/A")
+    pd_val = state.get("probability_of_default", 0)
+    sector = state.get("sector", "N/A")
+
+    _add_section_heading(doc, "1. Application Overview")
+    _add_styled_table(doc,
+        ["Field", "Details"],
+        [
+            ["Company Name", company],
+            ["Sector / Industry", sector or "N/A"],
+            ["Analysis ID", analysis_id],
+            ["Report Date", datetime.utcnow().strftime("%d %B %Y")],
+            ["Generated By", "Intelli-Credit 16-Agent AI Pipeline"],
+        ],
+        col_widths=[5, 12],
+    )
+    doc.add_paragraph()
+
+    # ── Executive Summary ─────────────────────────────────────────────────────
+    _add_section_heading(doc, "2. Executive Summary")
+
+    verdict_text = _verdict_label(verdict)
+
+    _add_styled_table(doc,
+        ["Metric", "Value"],
+        [
+            ["Final Verdict", verdict_text],
+            ["Credit Score", f"{score}/100"],
+            ["Credit Grade", str(grade)],
+            ["Probability of Default", f"{pd_val:.2%}" if isinstance(pd_val, (int, float)) else str(pd_val)],
+            ["Scoring Method", state.get("scoring_result", {}).get("scoring_method", "composite_rule_based")],
+        ],
+        col_widths=[5, 12],
+    )
+    doc.add_paragraph()
+
+    # ── Recommended Terms ─────────────────────────────────────────────────────
+    _add_section_heading(doc, "3. Recommended Terms")
+
+    loan = state.get("recommended_loan_cr", "N/A")
+    rate = state.get("recommended_rate_pct", "N/A")
+    risk_premium = state.get("risk_premium_result", {})
+    tenure = risk_premium.get("max_tenure_years", "N/A")
+
+    _add_styled_table(doc,
+        ["Parameter", "Recommended Value"],
+        [
+            ["Loan Amount", f"₹{loan} Crore" if loan != "N/A" else "N/A"],
+            ["Interest Rate", f"{rate}% p.a." if rate != "N/A" else "N/A"],
+            ["Maximum Tenure", f"{tenure} years" if tenure != "N/A" else "N/A"],
+            ["Pricing Rationale", state.get("pricing_rationale", "See rate breakdown")],
+        ],
+        col_widths=[5, 12],
+    )
+    doc.add_paragraph()
+
+    # ── Five Cs Assessment ────────────────────────────────────────────────────
+    _add_section_heading(doc, "4. Five Cs Assessment")
+
+    five_cs_data = state.get("scoring_result", {}).get("five_cs_breakdown", {})
+    # Fallback to individual state keys
+    char_score = five_cs_data.get("character", state.get("character_score", "N/A"))
+    cap_score = five_cs_data.get("capacity", state.get("capacity_score", "N/A"))
+    capt_score = five_cs_data.get("capital", state.get("capital_score", "N/A"))
+    coll_score = five_cs_data.get("collateral", state.get("collateral_score", "N/A"))
+    cond_score = five_cs_data.get("conditions", state.get("conditions_score", "N/A"))
+
+    _add_styled_table(doc,
+        ["Credit Factor", "Score (/100)", "Assessment"],
+        [
+            ["Character", str(char_score), _score_assessment(char_score)],
+            ["Capacity", str(cap_score), _score_assessment(cap_score)],
+            ["Capital", str(capt_score), _score_assessment(capt_score)],
+            ["Collateral", str(coll_score), _score_assessment(coll_score)],
+            ["Conditions", str(cond_score), _score_assessment(cond_score)],
+        ],
+        col_widths=[4, 3, 10],
+    )
+    doc.add_paragraph()
+
+    # ── Key Financial Ratios ──────────────────────────────────────────────────
+    _add_section_heading(doc, "5. Key Financial Ratios")
+
+    _add_styled_table(doc,
+        ["Ratio", "Value", "Benchmark"],
+        [
+            ["DSCR", f"{state.get('dscr', 'N/A')}x", "≥ 1.25x"],
+            ["ICR", f"{state.get('icr', 'N/A')}x", "≥ 2.0x"],
+            ["D/E Ratio", f"{state.get('de_ratio', 'N/A')}x", "≤ 3.0x"],
+            ["Tangible Net Worth", f"₹{state.get('tnw_cr', 'N/A')} Cr", "Positive & Growing"],
+            ["LTV Ratio", f"{state.get('ltv_pct', 'N/A')}%", "≤ 75%"],
+            ["Revenue CAGR", f"{state.get('revenue_cagr', 'N/A')}%", "≥ 10%"],
+        ],
+        col_widths=[4, 4, 9],
+    )
+    doc.add_paragraph()
+
+    # ── Decision Rationale ────────────────────────────────────────────────────
+    _add_section_heading(doc, "6. Decision Rationale")
+
+    rationale = state.get("judge_rationale", "Refer to full decision brief.")
+    doc.add_paragraph(rationale)
+    doc.add_paragraph()
+
+    # ── Prosecution vs Defense Summary ────────────────────────────────────────
+    _add_section_heading(doc, "7. Adversarial Debate Summary")
+
+    pros = state.get("prosecution_brief", "No prosecution brief available.")
+    defs = state.get("defense_brief", "No defense brief available.")
+
+    _add_styled_table(doc,
+        ["Side", "Summary"],
+        [
+            ["Prosecution (Risk Case)", pros],
+            ["Defense (Approval Case)", defs],
+        ],
+        col_widths=[5, 12],
+    )
+    doc.add_paragraph()
+
+    # ── Mandatory Conditions ──────────────────────────────────────────────────
+    conditions = state.get("mandatory_conditions", [])
+    if conditions:
+        _add_section_heading(doc, "8. Mandatory Conditions")
+        for cond in conditions:
+            doc.add_paragraph(str(cond), style="List Bullet")
+        doc.add_paragraph()
+
+    # ── Financial Covenants ───────────────────────────────────────────────────
+    covenants = state.get("loan_covenants", [])
+    if covenants:
+        _add_section_heading(doc, "9. Financial Covenants")
+        for cov in covenants:
+            doc.add_paragraph(str(cov), style="List Bullet")
+        doc.add_paragraph()
+
+    # ── Red Flags ─────────────────────────────────────────────────────────────
+    red_flags = state.get("red_flags", [])
+    if red_flags:
+        _add_section_heading(doc, "10. Red Flags & Alerts")
+        for flag in red_flags:
+            if isinstance(flag, dict):
+                text = flag.get("finding", flag.get("title", str(flag)))
+            else:
+                text = str(flag)
+            doc.add_paragraph(f"⚠ {text}", style="List Bullet")
+        doc.add_paragraph()
+
+    # ── Constitutional Audit ──────────────────────────────────────────────────
+    _add_section_heading(doc, "11. Constitutional Bias Audit")
+
+    bias_ok = not state.get("bias_detected", False)
+    bias_status = "✅ PASSED — No discriminatory bias detected" if bias_ok else "⚠️ ISSUES FOUND — Review required"
+    doc.add_paragraph(f"Bias Check: {bias_status}")
+
+    bias_report = state.get("bias_report", "")
+    if bias_report:
+        doc.add_paragraph(bias_report)
+
+    doc.add_paragraph()
+
+    # ── Disclaimer ────────────────────────────────────────────────────────────
+    doc.add_paragraph()
+    disclaimer = doc.add_paragraph()
+    disclaimer.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = disclaimer.add_run(
+        "This report was generated by the Intelli-Credit AI Multi-Agent System. "
+        "It is advisory in nature and should be reviewed by authorized credit officers "
+        "before any lending decision is made."
+    )
+    run.font.size = Pt(8)
+    run.font.color.rgb = RGBColor(150, 150, 150)
+    run.italic = True
+
+    # ── Save ──────────────────────────────────────────────────────────────────
+    doc.save(str(docx_path))
+    logger.success(f"[CAM Generator] DOCX saved: {docx_path}")
+    return docx_path
+
+
+def _score_assessment(score) -> str:
+    """Convert a numeric score to a qualitative assessment."""
+    if not isinstance(score, (int, float)):
+        return "N/A"
+    if score >= 80:
+        return "Excellent"
+    if score >= 70:
+        return "Good"
+    if score >= 60:
+        return "Satisfactory"
+    if score >= 50:
+        return "Below Average"
+    return "Poor"

@@ -116,6 +116,10 @@ async def _run_pipeline(analysis_id: str, initial_state: dict) -> None:
             conditions = five_cs_raw.get("conditions", 55),
         ) if five_cs_raw else None
 
+        # Build CAM download URLs if files were generated
+        cam_docx_url = f"/api/cam/{analysis_id}/docx" if final_state.get("cam_docx_path") else None
+        cam_pdf_url  = f"/api/cam/{analysis_id}/pdf"  if final_state.get("cam_pdf_path") else None
+
         _analysis_store[analysis_id] = AnalysisResult(
             analysis_id=analysis_id,
             company_name=initial_state["company_name"],
@@ -130,6 +134,8 @@ async def _run_pipeline(analysis_id: str, initial_state: dict) -> None:
             recommended_interest_rate_pct=final_state.get("recommended_rate_pct"),
             judge_rationale=final_state.get("judge_rationale"),
             bias_detected=final_state.get("bias_detected", False),
+            cam_docx_url=cam_docx_url,
+            cam_pdf_url=cam_pdf_url,
             completed_at=datetime.utcnow(),
         )
 

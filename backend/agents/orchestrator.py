@@ -286,72 +286,39 @@ async def node_constitutional_audit(state: CreditState) -> dict:
     return await ConstitutionalAuditor().run(state)
 
 
-# ─── Phase 4 — CAM Generator (stub — Phase 4) ────────────────────────────────
+# ─── Phase 4 — CAM Generator (LIVE) ──────────────────────────────────────────
 async def node_generate_cam(state: CreditState) -> dict:
-    """Generate Credit Appraisal Memo document."""
-    logger.info("[CAM Generator] ▶ Building CAM document...")
+    """Generate Credit Appraisal Memo as professional DOCX + PDF documents."""
+    logger.info("[CAM Generator] ▶ Building CAM documents (DOCX + PDF)...")
 
-    # Build a structured CAM summary in-memory (full DOCX generation in Phase 4)
-    verdict         = state.get("verdict", "UNKNOWN")
-    company         = state.get("company_name", "Unknown")
-    score           = state.get("overall_score", "N/A")
-    grade           = state.get("credit_grade", "N/A")
-    pd_val          = state.get("probability_of_default", 0)
-    loan            = state.get("recommended_loan_cr", "N/A")
-    rate            = state.get("recommended_rate_pct", "N/A")
-    five_cs         = state.get("scoring_result", {}).get("five_cs_breakdown", {})
-    conditions      = state.get("mandatory_conditions", [])
-    covenants       = state.get("loan_covenants", [])
-    bias_ok         = not state.get("bias_detected", False)
+    from backend.cam.cam_generator import generate_cam_docx
+    from backend.cam.pdf_converter import generate_cam_pdf
+    from backend.core.config import settings
 
-    cam_text = f"""
-CREDIT APPRAISAL MEMORANDUM (CAM)
-==================================
-Company:          {company}
-Analysis ID:      {state.get('analysis_id', 'N/A')}
-Date:             March 2026
+    analysis_id = state.get("analysis_id", "unknown")
+    output_dir = settings.CAM_OUTPUT_DIR
 
-EXECUTIVE SUMMARY
------------------
-Verdict:          {verdict}
-Credit Score:     {score}/100
-Credit Grade:     {grade}
-Probability of Default: {pd_val:.2%}
+    try:
+        docx_path = generate_cam_docx(state, output_dir)
+        pdf_path  = generate_cam_pdf(state, output_dir)
 
-RECOMMENDED TERMS
------------------
-Loan Amount:      ₹{loan} Crore
-Interest Rate:    {rate}%
-Pricing Basis:    {state.get('pricing_rationale', 'See breakdown')}
+        logger.success(
+            f"[CAM Generator] Documents saved | "
+            f"DOCX={docx_path.name} | PDF={pdf_path.name} | "
+            f"Verdict={state.get('verdict', 'N/A')}"
+        )
 
-FIVE Cs ASSESSMENT
-------------------
-Character:        {five_cs.get('character', 'N/A')}/100
-Capacity:         {five_cs.get('capacity', 'N/A')}/100
-Capital:          {five_cs.get('capital', 'N/A')}/100
-Collateral:       {five_cs.get('collateral', 'N/A')}/100
-Conditions:       {five_cs.get('conditions', 'N/A')}/100
+        return {
+            "cam_docx_path": str(docx_path),
+            "cam_pdf_path":  str(pdf_path),
+        }
 
-DECISION RATIONALE
-------------------
-{state.get('judge_rationale', 'Refer to full decision brief.')}
-
-MANDATORY CONDITIONS
---------------------
-{chr(10).join(f"• {c}" for c in conditions) or "None"}
-
-FINANCIAL COVENANTS
--------------------
-{chr(10).join(f"• {c}" for c in covenants) or "None"}
-
-CONSTITUTIONAL AUDIT
---------------------
-Bias Check:       {'✓ PASSED' if bias_ok else '⚠ ISSUES FOUND'}
-{state.get('bias_report', 'Constitutional audit completed.')}
-""".strip()
-
-    logger.success(f"[CAM Generator] CAM generated | Verdict: {verdict} | {len(cam_text)} chars")
-    return {"cam_text": cam_text}
+    except Exception as e:
+        logger.error(f"[CAM Generator] Failed to generate CAM: {e}")
+        return {
+            "cam_docx_path": None,
+            "cam_pdf_path":  None,
+        }
 
 
 # ─── Build the Graph ─────────────────────────────────────────────────────────
