@@ -26,9 +26,10 @@ class AnalysisStatus(str, Enum):
 
 
 class Verdict(str, Enum):
-    APPROVE = "approve"
-    REJECT = "reject"
-    CONDITIONAL = "conditional"
+    APPROVE = "APPROVE"
+    CONDITIONAL_APPROVE = "CONDITIONAL_APPROVE"
+    REJECT = "REJECT"
+    ESCALATE_SENIOR = "ESCALATE_SENIOR"
 
 
 class AgentLayer(str, Enum):
@@ -115,13 +116,17 @@ class AnalysisResult(BaseModel):
     five_cs_scores: Optional[FiveCsScores] = None
     overall_score: Optional[float] = None
     probability_of_default: Optional[float] = None
-    verdict: Optional[Verdict] = None
+    credit_grade: Optional[str] = None      # A+, A, BBB+, BB, B, CCC
+    scoring_method: Optional[str] = None    # blended_ml_composite | composite_rule_based
+    verdict: Optional[str] = None           # APPROVE | CONDITIONAL_APPROVE | REJECT | ESCALATE_SENIOR
     recommended_loan_amount_cr: Optional[float] = None      # in Crores
     recommended_interest_rate_pct: Optional[float] = None   # in %
+    bias_detected: Optional[bool] = None
     key_findings: List[AgentFinding] = Field(default_factory=list)
     red_flags: List[AgentFinding] = Field(default_factory=list)
     judge_rationale: Optional[str] = None
     cam_docx_url: Optional[str] = None
     cam_pdf_url: Optional[str] = None
+    error_detail: Optional[str] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
     completed_at: Optional[datetime] = None

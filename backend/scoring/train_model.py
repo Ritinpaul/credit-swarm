@@ -67,32 +67,33 @@ def generate_synthetic_data(n_samples: int = 10000, seed: int = 42) -> pd.DataFr
 
     # ── Label generation (domain-rule based, calibrated to ~15% default rate) ──
     default_score = (
-        # Financial stress
-        -2.5 * (df.dscr < 1.2).astype(float)
-        -1.5 * (df.icr < 2.0).astype(float)
-        -2.0 * (df.de_ratio > 3.5).astype(float)
-        -1.5 * (df.current_ratio < 1.0).astype(float)
-        -1.0 * (df.revenue_cagr_pct < 0).astype(float)
-        # Score-based
-        - 0.03 * df.capacity_score
-        - 0.02 * df.character_score
-        - 0.015 * df.capital_score
+        -3.5  # Base intercept for low baseline probability
+        # Financial stress (positive implies higher default risk)
+        + 2.5 * (df.dscr < 1.2).astype(float)
+        + 1.5 * (df.icr < 2.0).astype(float)
+        + 2.0 * (df.de_ratio > 3.5).astype(float)
+        + 1.5 * (df.current_ratio < 1.0).astype(float)
+        + 1.0 * (df.revenue_cagr_pct < 0).astype(float)
+        # Score-based penalty (lower score = higher risk)
+        + 0.03 * (100 - df.capacity_score)
+        + 0.02 * (100 - df.character_score)
+        + 0.015 * (100 - df.capital_score)
         # Red flags
-        -3.0 * df.aml_mandatory_review
-        -2.0 * df.phoenix_flag
-        -1.5 * df.has_audit_qualification
-        -1.5 * (df.benfords_deviation > 0.1).astype(float)
-        - 0.5 * df.aml_critical_count
+        + 3.0 * df.aml_mandatory_review
+        + 2.0 * df.phoenix_flag
+        + 1.5 * df.has_audit_qualification
+        + 1.5 * (df.benfords_deviation > 0.1).astype(float)
+        + 0.5 * df.aml_critical_count
         # ESG / sector
-        + 0.01 * df.esg_score
-        + 0.8 * (df.sector_score > 70).astype(float)
+        - 0.01 * df.esg_score
+        + 0.8 * (df.sector_score < 40).astype(float)
         # Noise
-        + rng.normal(0, 1.5, n_samples)
+        + rng.normal(0, 1.0, n_samples)
     )
 
     # Sigmoid to probability, then threshold
-    pd_raw = 1 / (1 + np.exp(default_score))
-    df["default"] = (pd_raw > 0.45).astype(int)
+    pd_raw = 1 / (1 + np.exp(-default_score)) # Standard sigmoid
+    df["default"] = (pd_raw > 0.5).astype(int)
 
     default_rate = df["default"].mean()
     logger.info(f"[DataGen] Default rate: {default_rate:.2%} (target: ~15%)")

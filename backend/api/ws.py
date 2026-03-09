@@ -56,7 +56,9 @@ class ConnectionManager:
             _connections[analysis_id].discard(ws)
 
 
+
 manager = ConnectionManager()
+ws_manager = manager   # alias — base_agent and other modules import this name
 
 
 async def emit_event(

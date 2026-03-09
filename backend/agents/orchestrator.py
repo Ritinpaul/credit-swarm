@@ -38,8 +38,8 @@ from backend.agents.five_cs.capital_agent     import CapitalAgent
 from backend.agents.five_cs.collateral_agent  import CollateralAgent
 from backend.agents.five_cs.conditions_agent  import ConditionsAgent
 
-# ── Phase 3.2: Scoring & Decision Committee ────────────────────────────────────
-from backend.scoring.scoring_engine  import compute_composite_score
+# ── Phase 3.2: Scoring & Decision Committee (LIVE) ───────────────────────────
+from backend.scoring.scoring_engine  import score_best
 from backend.scoring.risk_premium    import compute_risk_premium
 from backend.agents.decision.prosecutor_agent      import ProsecutorAgent
 from backend.agents.decision.defense_agent         import DefenseAgent
@@ -237,23 +237,23 @@ async def node_entity_graph(state: CreditState) -> dict:
 async def node_primary_insight(state: CreditState) -> dict:
     return await PrimaryInsightPortal().run(state)
 
-
 # ─── Phase 3.2 — ML Scoring Engine (LIVE) ────────────────────────────────────
 async def node_score_ensemble(state: CreditState) -> dict:
-    """Compute composite credit score + risk premium pricing."""
+    """Compute best-available credit score (ML ensemble if trained, else composite) + risk premium pricing."""
     logger.info("[Scoring Engine] ▶ Computing credit score...")
 
-    scoring_result     = compute_composite_score(state)
+    scoring_result      = score_best(state)   # ML+composite blend or pure composite
     risk_premium_result = compute_risk_premium(scoring_result, state)
 
     overall_score = scoring_result["overall_score"]
     pd_val        = scoring_result["probability_of_default"]
     grade         = scoring_result["credit_grade"]
     rate          = risk_premium_result["recommended_rate_pct"]
+    method        = scoring_result.get("scoring_method", "composite_rule_based")
 
     logger.success(
         f"[Scoring Engine] Score={overall_score} | PD={pd_val:.2%} | "
-        f"Grade={grade} | Rate={rate}%"
+        f"Grade={grade} | Rate={rate}% | Method={method}"
     )
 
     return {
