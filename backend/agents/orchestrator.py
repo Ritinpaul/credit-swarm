@@ -1,254 +1,284 @@
 """
 LangGraph Orchestrator — Master State Machine for 16-Agent Pipeline.
 
-Phase 0 skeleton: establishes the full graph structure with placeholder nodes.
-Each node will be filled in during Phase 1–3 with real agent logic.
-
-Flow:
-  ingest_documents → [five_cs_agents (parallel)] → [research_swarm] →
-  [specialist_agents (parallel)] → score_ensemble → [credit_committee] →
-  constitutional_audit → generate_cam → END
+Phase 2 fully wired:
+  ingest_documents
+  → research_swarm (Optimist + Pessimist + FactChecker sequential debate)
+  → specialist_agents (ESG + AML/KYC + Forensic + Sector Stress + EntityGraph + PrimaryInsight)
+  → [Phase 3] score_ensemble → decision_committee → constitutional_audit → generate_cam → END
 """
 from __future__ import annotations
-
+import asyncio
 from typing import TypedDict, Any, List, Optional
 from langgraph.graph import StateGraph, END
 from loguru import logger
 
-from backend.core.schemas import FiveCsScores, AgentFinding, Verdict
-from backend.api.ws import emit_event
+# ── Phase 2: Research Swarm ────────────────────────────────────────────────────
+from backend.agents.research.optimist_agent        import OptimistAgent
+from backend.agents.research.pessimist_agent       import PessimistAgent
+from backend.agents.research.factchecker_agent     import FactCheckerAgent
+
+# ── Phase 2: Specialist Agents ────────────────────────────────────────────────
+from backend.agents.specialist.esg_risk_agent         import ESGRiskAgent
+from backend.agents.specialist.aml_kyc_agent          import AMLKYCAgent
+from backend.agents.specialist.forensic_accounting_agent import ForensicAccountingAgent
+from backend.agents.specialist.sector_stress_agent    import SectorStressAgent
+from backend.agents.specialist.entity_graph_builder   import EntityGraphBuilder
+from backend.agents.specialist.primary_insight_portal import PrimaryInsightPortal
 
 
-# ─── State Definition ────────────────────────────────────────────────────────
-
-class CreditState(TypedDict):
-    """
-    Global state passed between all 16 agents.
-    LangGraph nodes READ from and WRITE to this dict.
-    """
+# ─── Credit State ─────────────────────────────────────────────────────────────
+class CreditState(TypedDict, total=False):
+    """Global state passed between all 16 agents in the pipeline."""
+    # Identity
     analysis_id: str
+    session_id: str
     company_name: str
     upload_dir: str
+    sector: str
+    credit_officer_notes: str
 
-    # Parsed document data (filled by Phase 1 ingestor)
-    parsed_docs: dict[str, Any]
-    gst_data: dict[str, Any]
-    itr_data: dict[str, Any]
-    bank_data: dict[str, Any]
+    # Phase 1 — Ingestion
+    parsed_documents_text: str
+    parsed_docs: dict
+    gst_data: dict
+    itr_data: dict
+    bank_data: dict
+    mca_data: dict
 
-    # Five Cs scores (filled by Layer 1 agents)
-    five_cs_scores: Optional[FiveCsScores]
-    five_cs_findings: List[AgentFinding]
+    # Phase 2.1 — Research Swarm
+    optimist_findings: list
+    optimist_done: bool
+    pessimist_findings: list
+    pessimist_done: bool
+    factchecked_findings: list
+    verified_findings: list
+    hallucination_count: int
+    factchecker_done: bool
 
-    # Research findings (filled by Layer 2 agents)
-    optimist_findings: List[AgentFinding]
-    pessimist_findings: List[AgentFinding]
-    verified_findings: List[AgentFinding]
+    # Phase 2.3 — Specialist Agents
+    esg_findings: list
+    esg_score: int
+    esg_done: bool
 
-    # Specialist findings (filled by Layer 3 agents)
-    esg_findings: List[AgentFinding]
-    aml_findings: List[AgentFinding]
-    forensic_findings: List[AgentFinding]
-    sector_findings: List[AgentFinding]
+    aml_signals: list
+    aml_critical_count: int
+    aml_mandatory_review: bool
+    aml_done: bool
 
-    # ML scoring output
+    forensic_findings: list
+    benfords_result: dict
+    forensic_critical_count: int
+    forensic_done: bool
+
+    sector_analysis: dict
+    sector_score: int
+    sector_done: bool
+
+    knowledge_graph_summary: dict
+    knowledge_graph_cytoscape: dict
+    phoenix_companies: list
+    graph_builder_done: bool
+
+    primary_insights: dict
+    primary_insight_adjustment: int
+    primary_insight_done: bool
+
+    # Phase 3 — Scoring & Decision (placeholders, filled in Phase 3)
+    five_cs_scores: Optional[dict]
     overall_score: Optional[float]
     probability_of_default: Optional[float]
     shap_values: Optional[dict]
-
-    # Decision committee output (Layer 4)
     prosecution_brief: Optional[str]
     defense_brief: Optional[str]
-    verdict: Optional[Verdict]
+    verdict: Optional[str]
     recommended_loan_cr: Optional[float]
     recommended_rate_pct: Optional[float]
     judge_rationale: Optional[str]
-
-    # Bias audit (Layer 5)
     bias_report: Optional[str]
-    bias_flags: List[str]
-
-    # CAM output
     cam_docx_path: Optional[str]
     cam_pdf_path: Optional[str]
 
-    # All red flags aggregated from all agents
-    red_flags: List[AgentFinding]
+    # Aggregated red flags from all agents
+    red_flags: list
 
 
-# ─── Placeholder Nodes ───────────────────────────────────────────────────────
-# These will be replaced by real implementations in Phase 1–3
+# ─── Phase 1 Node (stub — Phase 1 ingestor files already built) ───────────────
+async def node_ingest_documents(state: CreditState) -> dict:
+    """Ingest all uploaded documents via existing Phase 1 pipeline."""
+    from pathlib import Path
+    import pdfplumber
 
-async def node_ingest_documents(state: CreditState) -> CreditState:
-    """Phase 1: Parse all uploaded documents via Docling + OCR."""
-    logger.info(f"[Ingestor] Starting | analysis_id={state['analysis_id']}")
-    # TODO: Phase 1 implementation
-    return {**state, "parsed_docs": {}, "gst_data": {}, "itr_data": {}, "bank_data": {}}
+    logger.info(f"[Ingestor] Reading docs for: {state.get('company_name', '?')}")
+    upload_dir = state.get("upload_dir", "")
+    text_parts = []
 
+    if upload_dir:
+        for pdf in Path(upload_dir).glob("**/*.pdf"):
+            try:
+                with pdfplumber.open(pdf) as doc:
+                    for page in doc.pages[:40]:
+                        t = page.extract_text()
+                        if t:
+                            text_parts.append(t)
+            except Exception as e:
+                logger.warning(f"[Ingestor] Could not read {pdf}: {e}")
 
-async def node_character_agent(state: CreditState) -> CreditState:
-    """Agent 1: Character — promoter integrity + litigation."""
-    logger.info("[Character Agent] ▶ Starting...")
-    # TODO: Phase 3 implementation
-    return state
-
-
-async def node_capacity_agent(state: CreditState) -> CreditState:
-    """Agent 2: Capacity — DSCR, ICR, revenue trend."""
-    logger.info("[Capacity Agent] ▶ Starting...")
-    return state
-
-
-async def node_capital_agent(state: CreditState) -> CreditState:
-    """Agent 3: Capital — D/E, net worth."""
-    logger.info("[Capital Agent] ▶ Starting...")
-    return state
+    full_text = "\n".join(text_parts)[:15000]
+    logger.info(f"[Ingestor] Extracted {len(full_text):,} chars from documents")
+    return {"parsed_documents_text": full_text, "parsed_docs": {}}
 
 
-async def node_collateral_agent(state: CreditState) -> CreditState:
-    """Agent 4: Collateral — asset coverage, LTV."""
-    logger.info("[Collateral Agent] ▶ Starting...")
-    return state
+# ─── Phase 2.1 — Research Swarm ───────────────────────────────────────────────
+async def node_optimist(state: CreditState) -> dict:
+    return await OptimistAgent().run(state)
+
+async def node_pessimist(state: CreditState) -> dict:
+    return await PessimistAgent().run(state)
+
+async def node_factchecker(state: CreditState) -> dict:
+    return await FactCheckerAgent().run(state)
 
 
-async def node_conditions_agent(state: CreditState) -> CreditState:
-    """Agent 5: Conditions — sector risk, macro environment."""
-    logger.info("[Conditions Agent] ▶ Starting...")
-    return state
+# ─── Phase 2.3 — Specialist Agents ───────────────────────────────────────────
+async def node_esg(state: CreditState) -> dict:
+    return await ESGRiskAgent().run(state)
+
+async def node_aml_kyc(state: CreditState) -> dict:
+    return await AMLKYCAgent().run(state)
+
+async def node_forensic(state: CreditState) -> dict:
+    return await ForensicAccountingAgent().run(state)
+
+async def node_sector_stress(state: CreditState) -> dict:
+    return await SectorStressAgent().run(state)
+
+async def node_entity_graph(state: CreditState) -> dict:
+    return await EntityGraphBuilder().run(state)
+
+async def node_primary_insight(state: CreditState) -> dict:
+    return await PrimaryInsightPortal().run(state)
 
 
-async def node_research_swarm(state: CreditState) -> CreditState:
-    """Agents 6-8: Optimist + Pessimist + Fact-Checker debate."""
-    logger.info("[Research Swarm] ▶ Debate starting...")
-    # TODO: Phase 2 implementation
-    return state
+# ─── Phase 3 Stubs (to be filled in Phase 3) ─────────────────────────────────
+async def node_character_agent(state: CreditState) -> dict:
+    logger.info("[Character Agent] ▶ Starting... (Phase 3)")
+    return {}
 
+async def node_capacity_agent(state: CreditState) -> dict:
+    logger.info("[Capacity Agent] ▶ Starting... (Phase 3)")
+    return {}
 
-async def node_esg_agent(state: CreditState) -> CreditState:
-    """Agent 9: ESG Risk — environmental, social, governance."""
-    logger.info("[ESG Agent] ▶ Starting...")
-    return state
+async def node_capital_agent(state: CreditState) -> dict:
+    logger.info("[Capital Agent] ▶ Starting... (Phase 3)")
+    return {}
 
+async def node_collateral_agent(state: CreditState) -> dict:
+    logger.info("[Collateral Agent] ▶ Starting... (Phase 3)")
+    return {}
 
-async def node_aml_kyc_agent(state: CreditState) -> CreditState:
-    """Agent 10: AML/KYC — PEP, sanctions, shell companies."""
-    logger.info("[AML/KYC Agent] ▶ Starting...")
-    return state
+async def node_conditions_agent(state: CreditState) -> dict:
+    logger.info("[Conditions Agent] ▶ Starting... (Phase 3)")
+    return {}
 
+async def node_score_ensemble(state: CreditState) -> dict:
+    logger.info("[Scoring Engine] ▶ Starting... (Phase 3)")
+    return {"overall_score": 65.0, "probability_of_default": 0.12}
 
-async def node_forensic_agent(state: CreditState) -> CreditState:
-    """Agent 11: Forensic Accounting — Benford's Law, Beneish M-Score."""
-    logger.info("[Forensic Agent] ▶ Starting...")
-    return state
+async def node_prosecution(state: CreditState) -> dict:
+    logger.info("[Prosecutor Agent] ▶ Starting... (Phase 3)")
+    return {}
 
+async def node_defense(state: CreditState) -> dict:
+    logger.info("[Defense Agent] ▶ Starting... (Phase 3)")
+    return {}
 
-async def node_sector_stress_agent(state: CreditState) -> CreditState:
-    """Agent 12: Sector Stress — NPA rates, peer comparison."""
-    logger.info("[Sector Stress Agent] ▶ Starting...")
-    return state
+async def node_judge(state: CreditState) -> dict:
+    logger.info("[Judge Agent] ▶ Starting... (Phase 3)")
+    return {"verdict": "CONDITIONAL_APPROVE"}
 
+async def node_constitutional_audit(state: CreditState) -> dict:
+    logger.info("[Constitutional Auditor] ▶ Starting... (Phase 3)")
+    return {}
 
-async def node_score_ensemble(state: CreditState) -> CreditState:
-    """XGBoost + LightGBM ensemble scoring with SHAP explainability."""
-    logger.info("[Scoring Engine] ▶ Computing PD and risk premium...")
-    # TODO: Phase 3 implementation
-    return state
-
-
-async def node_prosecution(state: CreditState) -> CreditState:
-    """Agent 13: Prosecutor — argues for rejection."""
-    logger.info("[Prosecutor Agent] ▶ Building rejection brief...")
-    return state
-
-
-async def node_defense(state: CreditState) -> CreditState:
-    """Agent 14: Defense — argues for approval."""
-    logger.info("[Defense Agent] ▶ Building approval brief...")
-    return state
-
-
-async def node_judge(state: CreditState) -> CreditState:
-    """Agent 15: Judge — final verdict + loan amount + rate."""
-    logger.info("[Judge Agent] ▶ Deliberating...")
-    return state
-
-
-async def node_constitutional_audit(state: CreditState) -> CreditState:
-    """Agent 16: Constitutional Bias Auditor — RBI FREE-AI compliance."""
-    logger.info("[Constitutional Auditor] ▶ Checking for bias...")
-    return state
-
-
-async def node_generate_cam(state: CreditState) -> CreditState:
-    """Generate Word + PDF Credit Appraisal Memo."""
-    logger.info("[CAM Generator] ▶ Generating CAM...")
-    # TODO: Phase 4 implementation
-    return state
+async def node_generate_cam(state: CreditState) -> dict:
+    logger.info("[CAM Generator] ▶ Starting... (Phase 4)")
+    return {}
 
 
 # ─── Build the Graph ─────────────────────────────────────────────────────────
-
 def build_orchestrator() -> StateGraph:
-    """
-    Construct the full 16-agent LangGraph state machine.
-    Returns the compiled graph ready to invoke.
-    """
-    graph = StateGraph(CreditState)
+    """Compile the full 16-node LangGraph pipeline."""
+    g = StateGraph(CreditState)
 
-    # Add all nodes
-    graph.add_node("ingest", node_ingest_documents)
-    graph.add_node("character", node_character_agent)
-    graph.add_node("capacity", node_capacity_agent)
-    graph.add_node("capital", node_capital_agent)
-    graph.add_node("collateral", node_collateral_agent)
-    graph.add_node("conditions", node_conditions_agent)
-    graph.add_node("research_swarm", node_research_swarm)
-    graph.add_node("esg", node_esg_agent)
-    graph.add_node("aml_kyc", node_aml_kyc_agent)
-    graph.add_node("forensic", node_forensic_agent)
-    graph.add_node("sector_stress", node_sector_stress_agent)
-    graph.add_node("scoring", node_score_ensemble)
-    graph.add_node("prosecution", node_prosecution)
-    graph.add_node("defense", node_defense)
-    graph.add_node("judge", node_judge)
-    graph.add_node("constitutional_audit", node_constitutional_audit)
-    graph.add_node("generate_cam", node_generate_cam)
+    # ── Nodes ────────────────────────────────────────────────────────────────
+    g.add_node("ingest",            node_ingest_documents)
 
-    # ── Edge definitions ──────────────────────────────────────────────────
-    # Ingest → Five Cs (sequential for now; parallel possible with Send())
-    graph.add_edge("ingest", "character")
-    graph.add_edge("character", "capacity")
-    graph.add_edge("capacity", "capital")
-    graph.add_edge("capital", "collateral")
-    graph.add_edge("collateral", "conditions")
+    # Five Cs (Phase 3 stubs)
+    g.add_node("character",         node_character_agent)
+    g.add_node("capacity",          node_capacity_agent)
+    g.add_node("capital",           node_capital_agent)
+    g.add_node("collateral",        node_collateral_agent)
+    g.add_node("conditions",        node_conditions_agent)
 
-    # Five Cs done → Research Swarm
-    graph.add_edge("conditions", "research_swarm")
+    # Research Swarm (Phase 2.1 — LIVE)
+    g.add_node("optimist",          node_optimist)
+    g.add_node("pessimist",         node_pessimist)
+    g.add_node("factchecker",       node_factchecker)
 
-    # Research → Specialists (sequential; can parallelise with Send())
-    graph.add_edge("research_swarm", "esg")
-    graph.add_edge("esg", "aml_kyc")
-    graph.add_edge("aml_kyc", "forensic")
-    graph.add_edge("forensic", "sector_stress")
+    # Specialist Agents (Phase 2.3 — LIVE)
+    g.add_node("esg",               node_esg)
+    g.add_node("aml_kyc",           node_aml_kyc)
+    g.add_node("forensic",          node_forensic)
+    g.add_node("sector_stress",     node_sector_stress)
+    g.add_node("entity_graph",      node_entity_graph)
+    g.add_node("primary_insight",   node_primary_insight)
+
+    # Scoring & Decision Committee (Phase 3 stubs)
+    g.add_node("scoring",           node_score_ensemble)
+    g.add_node("prosecution",       node_prosecution)
+    g.add_node("defense",           node_defense)
+    g.add_node("judge",             node_judge)
+    g.add_node("constitutional_audit", node_constitutional_audit)
+    g.add_node("generate_cam",      node_generate_cam)
+
+    # ── Edges ────────────────────────────────────────────────────────────────
+    # Ingest → Five Cs
+    g.add_edge("ingest",      "character")
+    g.add_edge("character",   "capacity")
+    g.add_edge("capacity",    "capital")
+    g.add_edge("capital",     "collateral")
+    g.add_edge("collateral",  "conditions")
+
+    # Five Cs → Research Debate
+    g.add_edge("conditions",  "optimist")
+    g.add_edge("optimist",    "pessimist")
+    g.add_edge("pessimist",   "factchecker")
+
+    # Research → Specialist Layer
+    g.add_edge("factchecker", "esg")
+    g.add_edge("esg",         "aml_kyc")
+    g.add_edge("aml_kyc",     "forensic")
+    g.add_edge("forensic",    "sector_stress")
+    g.add_edge("sector_stress", "entity_graph")
+    g.add_edge("entity_graph",  "primary_insight")
 
     # Specialists → ML Scoring
-    graph.add_edge("sector_stress", "scoring")
+    g.add_edge("primary_insight", "scoring")
 
     # Scoring → Decision Committee
-    graph.add_edge("scoring", "prosecution")
-    graph.add_edge("prosecution", "defense")
-    graph.add_edge("defense", "judge")
+    g.add_edge("scoring",    "prosecution")
+    g.add_edge("prosecution","defense")
+    g.add_edge("defense",    "judge")
 
     # Judge → Constitutional Audit → CAM → END
-    graph.add_edge("judge", "constitutional_audit")
-    graph.add_edge("constitutional_audit", "generate_cam")
-    graph.add_edge("generate_cam", END)
+    g.add_edge("judge",               "constitutional_audit")
+    g.add_edge("constitutional_audit","generate_cam")
+    g.add_edge("generate_cam",        END)
 
-    # Entry point
-    graph.set_entry_point("ingest")
-
-    return graph.compile()
+    g.set_entry_point("ingest")
+    return g.compile()
 
 
-# Module-level compiled graph instance
+# Module-level compiled graph
 orchestrator = build_orchestrator()
