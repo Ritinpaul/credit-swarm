@@ -1,4 +1,5 @@
 import UploadCard from '../components/UploadCard'
+import DemoScenarios from '../components/DemoScenarios'
 import { Brain, Shield, Search, BarChart3, Scale } from 'lucide-react'
 
 const FEATURES = [
@@ -22,6 +23,9 @@ export default function Dashboard() {
 
             {/* Upload Card */}
             <UploadCard />
+
+            {/* Demo Scenarios Section */}
+            <DemoScenarios />
 
             {/* Features Grid */}
             <div className="mt-12">

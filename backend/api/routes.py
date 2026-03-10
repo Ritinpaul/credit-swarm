@@ -31,8 +31,7 @@ from backend.core.schemas import (
 
 router = APIRouter()
 
-# In-memory analysis store — replace with Redis/DB in production
-_analysis_store: dict[str, AnalysisResult] = {}
+from backend.api.datastore import _analysis_store, _pipeline_states
 
 
 # ─── Agent Catalogue ──────────────────────────────────────────────────────────
@@ -252,6 +251,7 @@ async def start_analysis(analysis_id: str, background_tasks: BackgroundTasks):
     }
 
     _analysis_store[analysis_id].status = AnalysisStatus.INGESTING
+    _pipeline_states[analysis_id] = initial_state
     background_tasks.add_task(_run_pipeline, analysis_id, initial_state)
 
     logger.info(f"Analysis launched | id={analysis_id} | company={record.company_name}")
@@ -288,3 +288,49 @@ async def download_cam_pdf(analysis_id: str):
     if not path.exists():
         raise HTTPException(status_code=404, detail="CAM not yet generated. Wait for analysis to complete.")
     return FileResponse(path, filename=f"CAM_{analysis_id}.pdf")
+
+
+@router.post("/stress/{analysis_id}", tags=["Stress Testing"])
+async def run_stress_test(analysis_id: str):
+    """Run Monte Carlo simulation for cash flow stress test on existing analysis."""
+    result = _analysis_store.get(analysis_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="Analysis not found")
+        
+    if analysis_id not in _pipeline_states:
+        raise HTTPException(status_code=400, detail="Pipeline state not found for analysis")
+        
+    from backend.scoring.stress_test import run_monte_carlo
+    state = _pipeline_states[analysis_id]
+    
+    try:
+        stress_res = run_monte_carlo(state)
+        # Store back in state for CAM generator to pick up if requested later
+        state["stress_test_result"] = stress_res
+        return {"status": "success", "results": stress_res}
+    except Exception as e:
+        logger.error(f"[StressRoute] Failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/whatif/{analysis_id}", tags=["Stress Testing"])
+async def run_whatif_scenarios(analysis_id: str):
+    """Run predefined deterministic what-if scenarios."""
+    result = _analysis_store.get(analysis_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="Analysis not found")
+        
+    if analysis_id not in _pipeline_states:
+        raise HTTPException(status_code=400, detail="Pipeline state not found for analysis")
+        
+    from backend.scoring.whatif import run_all_whatif_scenarios
+    state = _pipeline_states[analysis_id]
+    
+    try:
+        whatif_res = run_all_whatif_scenarios(state)
+        state["whatif_results"] = whatif_res
+        return {"status": "success", "scenarios": whatif_res}
+    except Exception as e:
+        logger.error(f"[WhatIfRoute] Failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+

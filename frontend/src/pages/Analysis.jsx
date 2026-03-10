@@ -6,6 +6,7 @@ import FiveCsRadar from '../components/FiveCsRadar'
 import VerdictCard from '../components/VerdictCard'
 import CamDownload from '../components/CamDownload'
 import AgentTimeline from '../components/AgentTimeline'
+import StressTestPanel from '../components/StressTestPanel'
 import { Loader2, CheckCircle2, XCircle } from 'lucide-react'
 
 const POLL_INTERVAL = 3000
@@ -57,10 +58,10 @@ export default function Analysis() {
                 <div className="flex items-center gap-3">
                     {/* Status Badge */}
                     <span className={`px-3 py-1.5 text-sm font-medium rounded-full flex items-center gap-1.5 ${isComplete
-                            ? 'bg-green-500/10 text-green-400 border border-green-500/20'
-                            : isFailed
-                                ? 'bg-red-500/10 text-red-400 border border-red-500/20'
-                                : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                        ? 'bg-green-500/10 text-green-400 border border-green-500/20'
+                        : isFailed
+                            ? 'bg-red-500/10 text-red-400 border border-red-500/20'
+                            : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
                         }`}>
                         {isComplete ? <CheckCircle2 className="w-3.5 h-3.5" /> : isFailed ? <XCircle className="w-3.5 h-3.5" /> : <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                         {isComplete ? 'Complete' : isFailed ? 'Failed' : (result?.status || 'Processing...')}
@@ -68,8 +69,8 @@ export default function Analysis() {
 
                     {/* WebSocket Status */}
                     <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${connected
-                            ? 'bg-green-500/10 text-green-400 border border-green-500/20'
-                            : 'bg-red-500/10 text-red-500 border border-red-500/20'
+                        ? 'bg-green-500/10 text-green-400 border border-green-500/20'
+                        : 'bg-red-500/10 text-red-500 border border-red-500/20'
                         }`}>
                         {connected ? 'WS Live' : 'WS Off'}
                     </span>
@@ -110,6 +111,7 @@ export default function Analysis() {
                         <>
                             <FiveCsRadar scores={result?.five_cs_scores} />
                             <VerdictCard result={result} />
+                            <StressTestPanel analysisId={id} initialState={result} />
                             <CamDownload result={result} />
                         </>
                     )}

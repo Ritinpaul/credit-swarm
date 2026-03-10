@@ -188,54 +188,54 @@ async def node_ingest_documents(state: CreditState) -> dict:
 # ─── Phase 3.1 — Five Cs Nodes (LIVE) ────────────────────────────────────────
 async def node_character_agent(state: CreditState) -> dict:
     logger.info("[Character Agent] ▶ Starting...")
-    return await CharacterAgent().run(state)
+    return await CharacterAgent(state.get("analysis_id")).execute(state)
 
 async def node_capacity_agent(state: CreditState) -> dict:
     logger.info("[Capacity Agent] ▶ Starting...")
-    return await CapacityAgent().run(state)
+    return await CapacityAgent(state.get("analysis_id")).execute(state)
 
 async def node_capital_agent(state: CreditState) -> dict:
     logger.info("[Capital Agent] ▶ Starting...")
-    return await CapitalAgent().run(state)
+    return await CapitalAgent(state.get("analysis_id")).execute(state)
 
 async def node_collateral_agent(state: CreditState) -> dict:
     logger.info("[Collateral Agent] ▶ Starting...")
-    return await CollateralAgent().run(state)
+    return await CollateralAgent(state.get("analysis_id")).execute(state)
 
 async def node_conditions_agent(state: CreditState) -> dict:
     logger.info("[Conditions Agent] ▶ Starting...")
-    return await ConditionsAgent().run(state)
+    return await ConditionsAgent(state.get("analysis_id")).execute(state)
 
 
 # ─── Phase 2.1 — Research Swarm ───────────────────────────────────────────────
 async def node_optimist(state: CreditState) -> dict:
-    return await OptimistAgent().run(state)
+    return await OptimistAgent(state.get("analysis_id")).execute(state)
 
 async def node_pessimist(state: CreditState) -> dict:
-    return await PessimistAgent().run(state)
+    return await PessimistAgent(state.get("analysis_id")).execute(state)
 
 async def node_factchecker(state: CreditState) -> dict:
-    return await FactCheckerAgent().run(state)
+    return await FactCheckerAgent(state.get("analysis_id")).execute(state)
 
 
 # ─── Phase 2.3 — Specialist Agents ───────────────────────────────────────────
 async def node_esg(state: CreditState) -> dict:
-    return await ESGRiskAgent().run(state)
+    return await ESGRiskAgent(state.get("analysis_id")).execute(state)
 
 async def node_aml_kyc(state: CreditState) -> dict:
-    return await AMLKYCAgent().run(state)
+    return await AMLKYCAgent(state.get("analysis_id")).execute(state)
 
 async def node_forensic(state: CreditState) -> dict:
-    return await ForensicAccountingAgent().run(state)
+    return await ForensicAccountingAgent(state.get("analysis_id")).execute(state)
 
 async def node_sector_stress(state: CreditState) -> dict:
-    return await SectorStressAgent().run(state)
+    return await SectorStressAgent(state.get("analysis_id")).execute(state)
 
 async def node_entity_graph(state: CreditState) -> dict:
-    return await EntityGraphBuilder().run(state)
+    return await EntityGraphBuilder(state.get("analysis_id")).execute(state)
 
 async def node_primary_insight(state: CreditState) -> dict:
-    return await PrimaryInsightPortal().run(state)
+    return await PrimaryInsightPortal(state.get("analysis_id")).execute(state)
 
 # ─── Phase 3.2 — ML Scoring Engine (LIVE) ────────────────────────────────────
 async def node_score_ensemble(state: CreditState) -> dict:
@@ -271,19 +271,19 @@ async def node_score_ensemble(state: CreditState) -> dict:
 # ─── Phase 3.2 — Decision Committee (LIVE) ───────────────────────────────────
 async def node_prosecution(state: CreditState) -> dict:
     logger.info("[Prosecution] ▶ Building rejection case...")
-    return await ProsecutorAgent().run(state)
+    return await ProsecutorAgent(state.get("analysis_id")).execute(state)
 
 async def node_defense(state: CreditState) -> dict:
     logger.info("[Defense] ▶ Building approval case...")
-    return await DefenseAgent().run(state)
+    return await DefenseAgent(state.get("analysis_id")).execute(state)
 
 async def node_judge(state: CreditState) -> dict:
     logger.info("[Judge] ▶ Rendering verdict...")
-    return await JudgeAgent().run(state)
+    return await JudgeAgent(state.get("analysis_id")).execute(state)
 
 async def node_constitutional_audit(state: CreditState) -> dict:
     logger.info("[ConstitutionalAudit] ▶ Auditing for bias...")
-    return await ConstitutionalAuditor().run(state)
+    return await ConstitutionalAuditor(state.get("analysis_id")).execute(state)
 
 
 # ─── Phase 4 — CAM Generator (LIVE) ──────────────────────────────────────────

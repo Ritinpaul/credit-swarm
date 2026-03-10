@@ -50,6 +50,30 @@ export async function getAgents() {
   return data
 }
 
+/** Get demo scenarios. */
+export async function getDemoScenarios() {
+  const { data } = await api.get('/api/demo/scenarios')
+  return data
+}
+
+/** Run a demo scenario. Returns { analysis_id, message, scenario }. */
+export async function runDemoScenario(scenarioKey) {
+  const { data } = await api.post(`/api/demo/run/${scenarioKey}`)
+  return data
+}
+
+/** Run Monte Carlo stress test for an analysis. */
+export async function runStressTest(analysisId) {
+  const { data } = await api.post(`/api/stress/${analysisId}`)
+  return data
+}
+
+/** Run what-if scenarios for an analysis. */
+export async function runWhatIfScenarios(analysisId) {
+  const { data } = await api.post(`/api/whatif/${analysisId}`)
+  return data
+}
+
 /** Get full CAM download URL. */
 export function getCAMDocxUrl(analysisId) {
   return `${api.defaults.baseURL}/api/cam/${analysisId}/docx`

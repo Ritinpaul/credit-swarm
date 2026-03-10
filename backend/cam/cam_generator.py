@@ -16,6 +16,8 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from loguru import logger
 
+from backend.scoring.scoring_engine import _pd_to_grade
+
 
 # ─── Style Helpers ────────────────────────────────────────────────────────────
 
@@ -288,6 +290,47 @@ def generate_cam_docx(state: Dict[str, Any], output_dir: Path) -> Path:
         doc.add_paragraph(bias_report)
 
     doc.add_paragraph()
+
+    # ── Stress Test Summary ───────────────────────────────────────────────────
+    stress_res = state.get("stress_test_result")
+    whatif_res = state.get("whatif_results")
+    
+    if stress_res or whatif_res:
+        _add_section_heading(doc, "12. Stress Test & Scenario Analysis")
+        
+        if stress_res:
+            doc.add_heading("Monte Carlo Simulation (1,000 Cash Flow Scenarios)", level=3)
+            _add_styled_table(doc,
+                ["Scenario", "PD", "Implied Grade"],
+                [
+                    ["Base Case", f"{stress_res['base_pd']:.2%}", stress_res['base_grade']],
+                    ["P50 (Median)", f"{stress_res['p50_pd']:.2%}", _pd_to_grade(stress_res['p50_pd'])],
+                    ["P95 (Severe Stress)", f"{stress_res['p95_pd']:.2%}", _pd_to_grade(stress_res['p95_pd'])],
+                    ["Worst Case Observed", f"{stress_res['worst_case_pd']:.2%}", stress_res['worst_case_grade']],
+                ],
+                col_widths=[6, 4, 4]
+            )
+            doc.add_paragraph(f"Probability of Downgrade under Stress: {stress_res['prob_downgrade_pct']}%")
+            doc.add_paragraph()
+            
+        if whatif_res:
+            doc.add_heading("Deterministic What-If Shocks", level=3)
+            # Create data rows for what-if
+            rows = []
+            for w in whatif_res:
+                rows.append([
+                    w["name"],
+                    str(w["score_delta"]),
+                    f"{w['new_pd']:.2%}",
+                    w["new_grade"],
+                    w["recommended_action"]
+                ])
+            _add_styled_table(doc,
+                ["Scenario", "Score Δ", "New PD", "New Grade", "Action"],
+                rows,
+                col_widths=[6, 2, 3, 2, 4]
+            )
+            doc.add_paragraph()
 
     # ── Disclaimer ────────────────────────────────────────────────────────────
     doc.add_paragraph()

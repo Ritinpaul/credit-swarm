@@ -33,11 +33,20 @@ class BaseAgent(ABC):
     layer: AgentLayer = AgentLayer.META
     agent_id: int = 0
 
-    def __init__(self, analysis_id: str):
+    def __init__(self, analysis_id: str = ""):
         self.analysis_id = analysis_id
         self.llm = get_llm()
-        self.collection = get_collection(f"intelli_credit_{analysis_id}")
+        self._collection = None  # Lazy-loaded to avoid ChromaDB init failures
         self._findings: list[AgentFinding] = []
+
+    @property
+    def collection(self):
+        if self._collection is None and self.analysis_id:
+            try:
+                self._collection = get_collection(f"intelli_credit_{self.analysis_id}")
+            except Exception:
+                pass
+        return self._collection
 
     # ─── Lifecycle ───────────────────────────────────────────────────────────
 

@@ -108,7 +108,7 @@ def extract_features(state: Dict[str, Any]) -> np.ndarray:
         "de_ratio":                 state.get("de_ratio") or 2.5,
         "current_ratio":            (state.get("capacity_detail") or {}).get("current_ratio", 1.3),
         "revenue_cagr_pct":         state.get("revenue_cagr") or 8.0,
-        "ebitda_margin_pct":        (state.get("capacity_detail") or {}).get("ebitda_margin_pct", 12.0),
+        "ebitda_margin_pct":        state.get("ebitda_margin_pct") or (state.get("capacity_detail") or {}).get("ebitda_margin_pct", 12.0),
         "ltv_pct":                  state.get("ltv_pct") or 70.0,
         "esg_score":                state.get("esg_score", 60),
         "sector_score":             state.get("sector_score", 55),
@@ -197,8 +197,13 @@ def score_best(state: Dict[str, Any]) -> Dict[str, Any]:
     """
     Best-available scoring: ML ensemble if trained, otherwise composite rule-based.
     Always returns a result — never fails silently.
+    If state is from a demo scenario (has 'is_demo' flag), use composite only for predictable UX.
     """
-    ml_result = score_with_ml(state)
+    if state.get("is_demo") or str(state.get("analysis_id", "")).startswith("demo-"):
+        ml_result = None
+    else:
+        ml_result = score_with_ml(state)
+        
     composite = compute_composite_score(state)
 
     if ml_result:

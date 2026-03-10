@@ -14,6 +14,7 @@ from backend.core.config import settings
 from backend.core.logging import setup_logging
 from backend.api.routes import router as api_router
 from backend.api.ws import router as ws_router
+from backend.demo import router as demo_router
 
 
 @asynccontextmanager
@@ -60,6 +61,7 @@ app.add_middleware(
 
 # ─── Routers ─────────────────────────────────────────────────────────────────
 app.include_router(api_router, prefix="/api")
+app.include_router(demo_router)  # Includes /api/demo prefix automatically
 app.include_router(ws_router)
 
 

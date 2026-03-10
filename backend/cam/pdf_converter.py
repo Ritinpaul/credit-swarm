@@ -1,8 +1,11 @@
 """
-CAM PDF Generator — Professional Credit Appraisal Memorandum in PDF format.
+CAM PDF Generator - Professional Credit Appraisal Memorandum in PDF format.
 
 Uses fpdf2 (pure-Python) to produce a clean PDF from pipeline state.
 No system dependencies required (unlike ReportLab/wkhtmltopdf).
+
+NOTE: Helvetica (core PDF font) only supports Latin-1.  All text is run
+through _sanitize() before writing to replace/strip non-Latin-1 chars.
 """
 from __future__ import annotations
 
@@ -12,6 +15,52 @@ from typing import Any, Dict
 
 from fpdf import FPDF
 from loguru import logger
+
+# ── Unicode → Latin-1 replacements ───────────────────────────────────────────
+# fpdf2 Helvetica (core font) only supports ISO 8859-1.
+_UNICODE_MAP = str.maketrans({
+    "\u2014": "--",    # em dash  —
+    "\u2013": "-",     # en dash  –
+    "\u2012": "-",     # figure dash
+    "\u2010": "-",     # hyphen
+    "\u2018": "'",     # left single quote
+    "\u2019": "'",     # right single quote
+    "\u201c": '"',     # left double quote
+    "\u201d": '"',     # right double quote
+    "\u2026": "...",   # ellipsis
+    "\u20b9": "Rs",    # Indian Rupee sign ₹
+    "\u00d7": "x",     # multiplication sign ×
+    "\u2265": ">=",    # ≥
+    "\u2264": "<=",    # ≤
+    "\u2260": "!=",    # ≠
+    "\u00b0": " deg",  # degree sign °
+    "\u00b1": "+/-",   # plus-minus ±
+    "\u2122": "(TM)",  # trademark
+    "\u00ae": "(R)",   # registered
+    "\u00a9": "(c)",   # copyright
+    # Status emoji
+    "\u2705": "[OK]",       # ✅
+    "\u274c": "[FAIL]",     # ❌
+    "\u26a0": "[WARN]",     # ⚠
+    "\ufe0f": "",           # VS-16 variation selector
+    "\u2757": "!",          # ❗
+    "\u2139": "(i)",        # ℹ
+    "\U0001f534": "[RED]",  # 🔴
+    "\U0001f7e1": "[AMB]",  # 🟡
+    "\U0001f7e2": "[GRN]",  # 🟢
+    "\U0001f53c": "[UP]",   # 🔼
+    "\U0001f53d": "[DN]",   # 🔽
+})
+
+
+def _sanitize(text: str) -> str:
+    """Replace/strip characters not supported by Helvetica (Latin-1)."""
+    if not isinstance(text, str):
+        text = str(text)
+    text = text.translate(_UNICODE_MAP)
+    # Drop any remaining non-Latin-1 chars
+    return text.encode("latin-1", errors="ignore").decode("latin-1")
+
 
 
 class CAMPDF(FPDF):
@@ -24,7 +73,7 @@ class CAMPDF(FPDF):
         self.set_font("Helvetica", "B", 10)
         self.set_text_color(30, 58, 95)
         self.cell(0, 8, "INTELLI-CREDIT  |  Credit Appraisal Memorandum", align="L")
-        self.cell(0, 8, self._company, align="R", new_x="LMARGIN", new_y="NEXT")
+        self.cell(0, 8, _sanitize(self._company), align="R", new_x="LMARGIN", new_y="NEXT")
         self.set_draw_color(30, 58, 95)
         self.line(10, self.get_y(), 200, self.get_y())
         self.ln(4)
@@ -35,7 +84,7 @@ class CAMPDF(FPDF):
         self.set_text_color(150, 150, 150)
         self.cell(
             0, 10,
-            f"Page {self.page_no()}/{{nb}}  |  Generated {datetime.utcnow().strftime('%d %b %Y %H:%M UTC')}  |  Analysis: {self._analysis_id}",
+            _sanitize(f"Page {self.page_no()}/{{nb}}  |  Generated {datetime.utcnow().strftime('%d %b %Y %H:%M UTC')}  |  Analysis: {self._analysis_id}"),
             align="C",
         )
 
@@ -44,7 +93,7 @@ class CAMPDF(FPDF):
         self.ln(4)
         self.set_font("Helvetica", "B", 13)
         self.set_text_color(30, 58, 95)
-        self.cell(0, 8, title, new_x="LMARGIN", new_y="NEXT")
+        self.cell(0, 8, _sanitize(title), new_x="LMARGIN", new_y="NEXT")
         self.set_draw_color(200, 200, 200)
         self.line(10, self.get_y(), 200, self.get_y())
         self.ln(3)
@@ -56,10 +105,10 @@ class CAMPDF(FPDF):
         for key, value in rows:
             self.set_font("Helvetica", "B", 10)
             self.set_text_color(50, 50, 50)
-            self.cell(col_w[0], 7, key, border=1)
+            self.cell(col_w[0], 7, _sanitize(key), border=1)
             self.set_font("Helvetica", "", 10)
             self.set_text_color(30, 30, 30)
-            self.cell(col_w[1], 7, str(value), border=1, new_x="LMARGIN", new_y="NEXT")
+            self.cell(col_w[1], 7, _sanitize(str(value)), border=1, new_x="LMARGIN", new_y="NEXT")
         self.ln(3)
 
     def data_table(self, headers: list[str], rows: list[list[str]], col_widths: list[int] | None = None):
@@ -72,7 +121,7 @@ class CAMPDF(FPDF):
         self.set_text_color(255, 255, 255)
         self.set_font("Helvetica", "B", 9)
         for i, h in enumerate(headers):
-            self.cell(widths[i], 7, h, border=1, fill=True)
+            self.cell(widths[i], 7, _sanitize(h), border=1, fill=True)
         self.ln()
 
         # Data
@@ -80,7 +129,7 @@ class CAMPDF(FPDF):
         self.set_font("Helvetica", "", 9)
         for row in rows:
             for i, val in enumerate(row):
-                self.cell(widths[i], 7, str(val), border=1)
+                self.cell(widths[i], 7, _sanitize(str(val)), border=1)
             self.ln()
         self.ln(3)
 
@@ -90,14 +139,14 @@ class CAMPDF(FPDF):
         self.set_text_color(30, 30, 30)
         for item in items:
             self.cell(5, 6, "")
-            self.cell(0, 6, f"•  {item}", new_x="LMARGIN", new_y="NEXT")
+            self.cell(0, 6, _sanitize(f"*  {item}"), new_x="LMARGIN", new_y="NEXT")
         self.ln(3)
 
     def body_text(self, text: str):
         """Add a paragraph of body text."""
         self.set_font("Helvetica", "", 10)
         self.set_text_color(30, 30, 30)
-        self.multi_cell(0, 6, text)
+        self.multi_cell(0, 6, _sanitize(text))
         self.ln(2)
 
 
@@ -157,7 +206,7 @@ def generate_cam_pdf(state: Dict[str, Any], output_dir: Path) -> Path:
     pdf.cell(0, 12, "CREDIT APPRAISAL MEMORANDUM", align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "I", 11)
     pdf.set_text_color(100, 100, 100)
-    pdf.cell(0, 8, "Intelli-Credit AI  —  Multi-Agent Analysis Report", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 8, _sanitize("Intelli-Credit AI -- Multi-Agent Analysis Report"), align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(6)
 
     # ── 1. Application Overview ───────────────────────────────────────────────
@@ -274,15 +323,60 @@ def generate_cam_pdf(state: Dict[str, Any], output_dir: Path) -> Path:
     if bias_report:
         pdf.body_text(bias_report)
 
+    # ── 12. Stress Test & Scenario Analysis ───────────────────────────────────
+    stress_res = state.get("stress_test_result")
+    whatif_res = state.get("whatif_results")
+    
+    if stress_res or whatif_res:
+        pdf.section_title("12. Stress Test & Scenario Analysis")
+        
+        if stress_res:
+            from backend.scoring.scoring_engine import _pd_to_grade
+            pdf.set_font("Helvetica", "B", 10)
+            pdf.cell(0, 8, _sanitize("Monte Carlo Simulation (1,000 Cash Flow Scenarios)"), new_x="LMARGIN", new_y="NEXT")
+            pdf.data_table(
+                ["Scenario", "PD", "Implied Grade"],
+                [
+                    ["Base Case", f"{stress_res['base_pd']:.2%}", stress_res['base_grade']],
+                    ["P50 (Median)", f"{stress_res['p50_pd']:.2%}", _pd_to_grade(stress_res['p50_pd'])],
+                    ["P95 (Severe Stress)", f"{stress_res['p95_pd']:.2%}", _pd_to_grade(stress_res['p95_pd'])],
+                    ["Worst Case Observed", f"{stress_res['worst_case_pd']:.2%}", stress_res['worst_case_grade']],
+                ],
+                col_widths=[80, 50, 50]
+            )
+            pdf.body_text(f"Probability of Downgrade under Stress: {stress_res['prob_downgrade_pct']}%")
+            
+        if whatif_res:
+            pdf.set_font("Helvetica", "B", 10)
+            pdf.cell(0, 8, _sanitize("Deterministic What-If Shocks"), new_x="LMARGIN", new_y="NEXT")
+            
+            rows = []
+            for w in whatif_res:
+                rows.append([
+                    w["name"][:20],
+                    str(w["score_delta"]),
+                    f"{w['new_pd']:.2%}",
+                    w["new_grade"],
+                    w["recommended_action"][:20]
+                ])
+            
+            pdf.data_table(
+                ["Scenario", "Score Δ", "New PD", "Grade", "Action"],
+                rows,
+                col_widths=[60, 25, 35, 20, 40]
+            )
+
     # ── Disclaimer ────────────────────────────────────────────────────────────
     pdf.ln(8)
     pdf.set_font("Helvetica", "I", 7)
     pdf.set_text_color(150, 150, 150)
     pdf.multi_cell(
         0, 5,
-        "This report was generated by the Intelli-Credit AI Multi-Agent System. "
-        "It is advisory in nature and should be reviewed by authorized credit officers "
-        "before any lending decision is made.",
+        _sanitize(
+            "This report was generated by the Intelli-Credit AI Multi-Agent System. "
+            "It is advisory in nature and should be reviewed by authorized credit officers "
+            "before any lending decision is made."
+        ),
         align="C",
     )
 
