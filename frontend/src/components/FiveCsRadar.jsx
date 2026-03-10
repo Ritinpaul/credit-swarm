@@ -5,8 +5,8 @@ const CustomTooltip = ({ active, payload }) => {
         const { name, score } = payload[0].payload
         return (
             <div className="glass px-3 py-2 rounded-lg text-sm">
-                <p className="font-medium text-slate-200">{name}</p>
-                <p className="text-primary">{score}/100</p>
+                <p className="font-medium text-white">{name}</p>
+                <p className="text-orange-400">{score}/100</p>
             </div>
         )
     }
@@ -30,7 +30,7 @@ export default function FiveCsRadar({ scores }) {
             <div className="w-full h-64">
                 <ResponsiveContainer width="100%" height="100%">
                     <RadarChart cx="50%" cy="50%" outerRadius="75%" data={data}>
-                        <PolarGrid stroke="rgba(255,255,255,0.08)" />
+                        <PolarGrid stroke="rgba(255,107,53,0.12)" />
                         <PolarAngleAxis
                             dataKey="name"
                             tick={{ fill: '#94a3b8', fontSize: 12 }}
@@ -45,8 +45,8 @@ export default function FiveCsRadar({ scores }) {
                         <Radar
                             name="Score"
                             dataKey="score"
-                            stroke="#3b82f6"
-                            fill="#3b82f6"
+                            stroke="#FF6B35"
+                            fill="#FF6B35"
                             fillOpacity={0.25}
                             strokeWidth={2}
                             animationDuration={1200}
@@ -60,9 +60,9 @@ export default function FiveCsRadar({ scores }) {
                 {data.map((d) => (
                     <span
                         key={d.name}
-                        className="px-2.5 py-1 text-xs rounded-full bg-slate-800/60 border border-border text-slate-300"
+                        className="px-2.5 py-1 text-xs rounded-full bg-[#1A1A1A] border border-white/[0.06] text-slate-300"
                     >
-                        {d.name}: <span className="text-primary font-medium">{d.score}</span>
+                        {d.name}: <span className="text-orange-400 font-medium">{d.score}</span>
                     </span>
                 ))}
             </div>

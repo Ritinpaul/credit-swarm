@@ -66,11 +66,11 @@ export default function UploadCard() {
         <div className="glass rounded-2xl p-8 max-w-2xl mx-auto">
             {/* Header */}
             <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
-                    <Upload className="w-5 h-5 text-primary" />
+                <div className="w-10 h-10 rounded-xl bg-orange-500/20 flex items-center justify-center">
+                    <Upload className="w-5 h-5 text-orange-400" />
                 </div>
                 <div>
-                    <h3 className="text-xl font-semibold">New Credit Analysis</h3>
+                    <h3 className="text-xl font-semibold text-white">New Credit Analysis</h3>
                     <p className="text-sm text-slate-400">Upload company financials for AI-powered credit assessment</p>
                 </div>
             </div>
@@ -86,7 +86,7 @@ export default function UploadCard() {
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     placeholder="e.g. Tata Steel Ltd"
-                    className="w-full px-4 py-2.5 rounded-lg bg-slate-800/60 border border-border text-slate-200 placeholder-slate-500 focus:outline-none focus:border-primary transition-colors"
+                    className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-white/[0.06] text-slate-200 placeholder-slate-500 focus:outline-none focus:border-orange-500/50 focus:ring-1 focus:ring-orange-500/20 transition-all"
                 />
             </div>
 
@@ -96,7 +96,7 @@ export default function UploadCard() {
                 <select
                     value={sector}
                     onChange={(e) => setSector(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-lg bg-slate-800/60 border border-border text-slate-200 focus:outline-none focus:border-primary transition-colors"
+                    className="w-full px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-white/[0.06] text-slate-200 focus:outline-none focus:border-orange-500/50 focus:ring-1 focus:ring-orange-500/20 transition-all"
                 >
                     {SECTORS.map((s) => (
                         <option key={s} value={s}>{s || 'Select sector...'}</option>
@@ -108,13 +108,13 @@ export default function UploadCard() {
             <div
                 {...getRootProps()}
                 className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all duration-200 ${isDragActive
-                        ? 'border-primary bg-primary/5'
-                        : 'border-border hover:border-primary/40 hover:bg-slate-800/30'
+                    ? 'border-orange-500 bg-orange-500/5'
+                    : 'border-white/[0.08] hover:border-orange-500/40 hover:bg-orange-900/10'
                     }`}
             >
                 <input {...getInputProps()} />
                 <div className="flex flex-col items-center gap-2">
-                    <Upload className={`w-8 h-8 ${isDragActive ? 'text-primary' : 'text-slate-500'}`} />
+                    <Upload className={`w-8 h-8 ${isDragActive ? 'text-orange-400' : 'text-slate-500'}`} />
                     <p className="text-slate-300 font-medium">
                         {isDragActive ? 'Drop files here...' : 'Drag & drop documents here'}
                     </p>
@@ -130,16 +130,16 @@ export default function UploadCard() {
                     {files.map((file, i) => (
                         <div
                             key={`${file.name}-${i}`}
-                            className="flex items-center justify-between px-4 py-2.5 rounded-lg bg-slate-800/40 border border-border"
+                            className="flex items-center justify-between px-4 py-2.5 rounded-lg bg-[#1A1A1A] border border-white/[0.06]"
                         >
                             <div className="flex items-center gap-3 min-w-0">
-                                <FileText className="w-4 h-4 text-primary flex-shrink-0" />
+                                <FileText className="w-4 h-4 text-orange-400 flex-shrink-0" />
                                 <span className="text-sm text-slate-300 truncate">{file.name}</span>
                                 <span className="text-xs text-slate-500 flex-shrink-0">
                                     {(file.size / 1024 / 1024).toFixed(1)} MB
                                 </span>
                             </div>
-                            <button onClick={() => removeFile(i)} className="p-1 hover:bg-slate-700 rounded">
+                            <button onClick={() => removeFile(i)} className="p-1 hover:bg-white/[0.05] rounded">
                                 <X className="w-4 h-4 text-slate-400" />
                             </button>
                         </div>
@@ -161,7 +161,7 @@ export default function UploadCard() {
             <button
                 onClick={handleSubmit}
                 disabled={loading}
-                className="mt-6 w-full py-3 rounded-xl font-semibold text-white bg-primary hover:bg-primary-light disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+                className="mt-6 w-full py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-400 hover:to-red-400 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 shadow-glow-sm hover:shadow-glow"
             >
                 {loading ? (
                     <>
@@ -171,7 +171,7 @@ export default function UploadCard() {
                 ) : (
                     <>
                         <Upload className="w-5 h-5" />
-                        Start 16-Agent Analysis
+                        Start 18-Agent Analysis
                     </>
                 )}
             </button>

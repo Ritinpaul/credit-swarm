@@ -1,14 +1,15 @@
 import { Bot, CheckCircle2, AlertCircle, Search, Scale, ShieldCheck } from 'lucide-react'
 
 const LAYER_CONFIG = {
-    'Five Cs Analysis': { color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', icon: CheckCircle2 },
+    'Five Cs Analysis': { color: 'text-orange-400', bg: 'bg-orange-500/10', border: 'border-orange-500/20', icon: CheckCircle2 },
     'Research Swarm': { color: 'text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/20', icon: Search },
     'Specialist Intelligence': { color: 'text-purple-400', bg: 'bg-purple-500/10', border: 'border-purple-500/20', icon: AlertCircle },
-    'Decision Committee': { color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/20', icon: Scale },
+    'Decision Committee': { color: 'text-teal-400', bg: 'bg-teal-500/10', border: 'border-teal-500/20', icon: Scale },
     'Meta / Orchestration': { color: 'text-cyan-400', bg: 'bg-cyan-500/10', border: 'border-cyan-500/20', icon: ShieldCheck },
 }
 
 function EventCard({ event }) {
+    if (!event || !event.agent_layer) return null
     const layer = LAYER_CONFIG[event.agent_layer] || LAYER_CONFIG['Meta / Orchestration']
     const Icon = layer.icon
 
@@ -26,7 +27,7 @@ function EventCard({ event }) {
             <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 mb-1">
                     <span className={`text-xs font-semibold ${layer.color}`}>{event.agent_name}</span>
-                    <span className="text-[10px] text-slate-500 px-1.5 py-0.5 rounded bg-slate-800/50">
+                    <span className="text-[10px] text-slate-500 px-1.5 py-0.5 rounded bg-[#1A1A1A]">
                         {event.agent_layer}
                     </span>
                 </div>
@@ -59,7 +60,7 @@ export default function AgentTimeline({ events }) {
         <div className="glass p-6 rounded-xl">
             <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold gradient-text-blue">Agent Timeline</h3>
-                <span className="text-xs text-slate-500 px-2 py-1 rounded-full bg-slate-800/50 border border-border">
+                <span className="text-xs text-slate-500 px-2 py-1 rounded-full bg-[#1A1A1A] border border-white/[0.06]">
                     {events.length} events
                 </span>
             </div>

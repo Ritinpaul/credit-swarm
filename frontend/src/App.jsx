@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import Landing from './pages/Landing'
 import Dashboard from './pages/Dashboard'
 import Analysis from './pages/Analysis'
+import DemoAnalysis from './pages/DemoAnalysis'
 import About from './pages/About'
 import Navbar from './components/Navbar'
 
@@ -37,6 +38,7 @@ export default function App() {
                     <Route path="/" element={<PageWrapper><Landing /></PageWrapper>} />
                     <Route path="/dashboard" element={<PageWrapper><Dashboard /></PageWrapper>} />
                     <Route path="/analysis/:id" element={<PageWrapper><Analysis /></PageWrapper>} />
+                    <Route path="/demo/:scenarioKey" element={<PageWrapper><DemoAnalysis /></PageWrapper>} />
                     <Route path="/about" element={<PageWrapper><About /></PageWrapper>} />
                 </Routes>
             </AnimatePresence>

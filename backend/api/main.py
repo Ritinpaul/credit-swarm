@@ -1,5 +1,5 @@
 """
-Intelli-Credit Backend — FastAPI Entrypoint
+Credit-Swarm Backend — FastAPI Entrypoint
 ═══════════════════════════════════════════
 Constitutional Multi-Agent Credit Brain
 16 Agents · 5 Layers · Full Explainability
@@ -21,7 +21,7 @@ from backend.demo import router as demo_router
 async def lifespan(app: FastAPI):
     """Startup + shutdown lifecycle."""
     setup_logging()
-    logger.info("🚀 Intelli-Credit backend starting up...")
+    logger.info("🚀 Credit-Swarm backend starting up...")
     logger.info(f"   LLM Provider : {settings.LLM_PROVIDER}")
     logger.info(f"   LLM Model    : {settings.LLM_MODEL}")
     logger.info(f"   Log Level    : {settings.LOG_LEVEL}")
@@ -34,11 +34,11 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    logger.info("👋 Intelli-Credit backend shutting down...")
+    logger.info("👋 Credit-Swarm backend shutting down...")
 
 
 app = FastAPI(
-    title="Intelli-Credit API",
+    title="Credit-Swarm API",
     description=(
         "AI-powered Credit Decisioning Engine. "
         "16 specialized agents across 5 layers for transparent, "

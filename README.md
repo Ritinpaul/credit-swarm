@@ -1,5 +1,5 @@
 <p align="center">
-  <h1 align="center">🧠 Intelli-Credit</h1>
+  <h1 align="center">Credit-Swarm</h1>
   <p align="center"><strong>AI-Powered Corporate Credit Appraisal Engine</strong></p>
   <p align="center">
     <em>18 autonomous AI agents • LangGraph orchestration • XGBoost+LightGBM scoring • Adversarial decision committee</em>
@@ -18,7 +18,7 @@
 
 ## 📋 Overview
 
-Intelli-Credit replaces weeks of manual corporate credit underwriting with a **20-node LangGraph pipeline** that orchestrates **18 specialized AI agents** across five cognitive layers — modeled on a traditional credit committee.
+Credit-Swarm replaces weeks of manual corporate credit underwriting with a **20-node LangGraph pipeline** that orchestrates **18 specialized AI agents** across five cognitive layers — modeled on a traditional credit committee.
 
 The system ingests financial documents, evaluates the borrower across the Five Cs of Credit, runs adversarial research, performs forensic analysis, scores via an ML ensemble, stages a courtroom-style debate, audits for bias, and auto-generates a professional **Credit Appraisal Memo (CAM)** — all in minutes.
 
@@ -200,5 +200,5 @@ This project is licensed under the MIT License.
 ---
 
 <p align="center">
-  <strong>Intelli-Credit</strong> — Where AI meets banking intelligence.
+  <strong>Credit-Swarm</strong> — Where AI meets banking intelligence.
 </p>

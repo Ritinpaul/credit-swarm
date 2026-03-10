@@ -23,7 +23,7 @@ from backend.api.ws import ws_manager
 
 class BaseAgent(ABC):
     """
-    Abstract base for all Intelli-Credit agents.
+    Abstract base for all Credit-Swarm agents.
 
     Subclasses must implement:
         async def run(self, state: dict) -> dict

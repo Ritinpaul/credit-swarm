@@ -1,6 +1,6 @@
 import uuid
 
-# Pre-baked Demo Scenarios for Intelli-Credit
+# Pre-baked Demo Scenarios for Credit-Swarm
 # These allow full pipeline dry-runs without hitting LLM endpoints.
 
 DEMO_SCENARIOS = {

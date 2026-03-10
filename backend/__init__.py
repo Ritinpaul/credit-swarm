@@ -1,1 +1,1 @@
-"""Intelli-Credit Backend Package"""
+"""Credit-Swarm Backend Package"""

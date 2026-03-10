@@ -61,7 +61,7 @@ export default function Analysis() {
                         ? 'bg-green-500/10 text-green-400 border border-green-500/20'
                         : isFailed
                             ? 'bg-red-500/10 text-red-400 border border-red-500/20'
-                            : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                            : 'bg-orange-500/10 text-orange-400 border border-orange-500/20'
                         }`}>
                         {isComplete ? <CheckCircle2 className="w-3.5 h-3.5" /> : isFailed ? <XCircle className="w-3.5 h-3.5" /> : <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                         {isComplete ? 'Complete' : isFailed ? 'Failed' : (result?.status || 'Processing...')}
@@ -84,7 +84,7 @@ export default function Analysis() {
                     <div>
                         <p className="text-slate-200 font-medium">Pipeline Running</p>
                         <p className="text-sm text-slate-400">
-                            16 agents are analyzing the documents. Results will appear automatically.
+                            18 agents are analyzing the documents. Results will appear automatically.
                         </p>
                     </div>
                 </div>

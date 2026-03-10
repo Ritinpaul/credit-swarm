@@ -22,7 +22,7 @@ const VERDICT_CONFIG = {
     ESCALATE_SENIOR: {
         label: 'Escalated',
         icon: ArrowUpCircle,
-        classes: 'bg-blue-500/10 border-blue-500/30 text-blue-400',
+        classes: 'bg-orange-500/10 border-orange-500/30 text-orange-400',
         glow: '',
     },
 }
@@ -42,7 +42,7 @@ function ScoreGauge({ score }) {
     return (
         <div className="relative w-28 h-28 mx-auto">
             <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
+                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,107,53,0.1)" strokeWidth="8" />
                 <circle
                     cx="50" cy="50" r="40" fill="none"
                     stroke={getColor(pct)}
@@ -54,7 +54,7 @@ function ScoreGauge({ score }) {
                 />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-bold text-slate-100">{Math.round(pct)}</span>
+                <span className="text-2xl font-bold text-white">{Math.round(pct)}</span>
                 <span className="text-xs text-slate-400">/100</span>
             </div>
         </div>
@@ -82,29 +82,29 @@ export default function VerdictCard({ result }) {
 
             {/* Metrics */}
             <div className="grid grid-cols-2 gap-3 mt-5 text-sm">
-                <div className="bg-slate-800/40 rounded-lg p-3 border border-border">
+                <div className="bg-[#1A1A1A] rounded-lg p-3 border border-white/[0.06]">
                     <p className="text-slate-400 text-xs mb-0.5">Credit Grade</p>
-                    <p className="font-semibold text-slate-200 text-lg">{result.credit_grade || 'N/A'}</p>
+                    <p className="font-semibold text-white text-lg">{result.credit_grade || 'N/A'}</p>
                 </div>
-                <div className="bg-slate-800/40 rounded-lg p-3 border border-border">
+                <div className="bg-[#1A1A1A] rounded-lg p-3 border border-white/[0.06]">
                     <p className="text-slate-400 text-xs mb-0.5">Default Prob</p>
-                    <p className="font-semibold text-slate-200 text-lg">
+                    <p className="font-semibold text-white text-lg">
                         {result.probability_of_default != null
                             ? `${(result.probability_of_default * 100).toFixed(1)}%`
                             : 'N/A'}
                     </p>
                 </div>
-                <div className="bg-slate-800/40 rounded-lg p-3 border border-border">
+                <div className="bg-[#1A1A1A] rounded-lg p-3 border border-white/[0.06]">
                     <p className="text-slate-400 text-xs mb-0.5">Loan Amount</p>
-                    <p className="font-semibold text-slate-200">
+                    <p className="font-semibold text-white">
                         {result.recommended_loan_amount_cr != null
                             ? `₹${result.recommended_loan_amount_cr} Cr`
                             : 'N/A'}
                     </p>
                 </div>
-                <div className="bg-slate-800/40 rounded-lg p-3 border border-border">
+                <div className="bg-[#1A1A1A] rounded-lg p-3 border border-white/[0.06]">
                     <p className="text-slate-400 text-xs mb-0.5">Interest Rate</p>
-                    <p className="font-semibold text-slate-200">
+                    <p className="font-semibold text-white">
                         {result.recommended_interest_rate_pct != null
                             ? `${result.recommended_interest_rate_pct}%`
                             : 'N/A'}
@@ -114,7 +114,7 @@ export default function VerdictCard({ result }) {
 
             {/* Rationale */}
             {result.judge_rationale && (
-                <div className="mt-5 p-3 rounded-lg bg-slate-800/30 border border-border">
+                <div className="mt-5 p-3 rounded-lg bg-[#1A1A1A] border border-white/[0.06]">
                     <p className="text-xs text-slate-400 mb-1 font-medium">Judge's Rationale</p>
                     <p className="text-sm text-slate-300 leading-relaxed">{result.judge_rationale}</p>
                 </div>

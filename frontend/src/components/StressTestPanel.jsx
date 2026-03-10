@@ -48,13 +48,13 @@ export default function StressTestPanel({ analysisId, initialState }) {
         if (!stressData && !loadingStress) {
             return (
                 <div className="text-center py-12">
-                    <Activity className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+                    <Activity className="w-12 h-12 text-orange-800 mx-auto mb-4" />
                     <p className="text-slate-400 mb-6 max-w-md mx-auto">
                         Simulate 1,000 cash flow scenarios perturbing DSCR, D/E, LTV, and Revenue CAGR based on SME historical volatility to find Probability of Downgrade.
                     </p>
                     <button
                         onClick={handleRunStress}
-                        className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-lg font-semibold transition-colors"
+                        className="px-6 py-2.5 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-400 hover:to-red-400 rounded-lg font-semibold transition-colors shadow-glow-sm hover:shadow-glow"
                     >
                         Run 1000x Simulation
                     </button>
@@ -64,7 +64,7 @@ export default function StressTestPanel({ analysisId, initialState }) {
 
         if (loadingStress) {
             return (
-                <div className="flex flex-col items-center justify-center py-16 text-blue-400">
+                <div className="flex flex-col items-center justify-center py-16 text-orange-400">
                     <Loader2 className="w-8 h-8 animate-spin mb-4" />
                     <span>Running Monte Carlo Engine...</span>
                 </div>
@@ -77,9 +77,9 @@ export default function StressTestPanel({ analysisId, initialState }) {
 
         // Prepare chart data for PD distribution essentially (bar chart of percentiles)
         const chartData = [
-            { name: 'Base case', pd: stressData.base_pd * 100, color: '#3b82f6' }, // blue
-            { name: 'P50 (Median)', pd: stressData.p50_pd * 100, color: '#8b5cf6' },
-            { name: 'P95 (Severe)', pd: stressData.p95_pd * 100, color: '#f59e0b' }, // purple
+            { name: 'Base case', pd: stressData.base_pd * 100, color: '#FF6B35' },
+            { name: 'P50 (Median)', pd: stressData.p50_pd * 100, color: '#FF8C42' },
+            { name: 'P95 (Severe)', pd: stressData.p95_pd * 100, color: '#f59e0b' }, // amber
             { name: 'Worst Obs.', pd: stressData.worst_case_pd * 100, color: '#ef4444' }, // red
         ]
 
@@ -92,20 +92,20 @@ export default function StressTestPanel({ analysisId, initialState }) {
                     <MetricBox label="Worst Case Grade" value={stressData.worst_case_grade} alert={stressData.worst_case_grade === 'D'} />
                 </div>
 
-                <div className="glass p-5 rounded-xl border border-slate-700/50">
+                <div className="glass p-5 rounded-xl border border-white/[0.06]">
                     <h4 className="text-sm font-semibold text-slate-300 mb-6">Probability of Default (PD) Distribution tails</h4>
                     <div className="h-64 w-full">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,107,53,0.12)" vertical={false} />
                                 <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} tickLine={false} />
                                 <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} tickFormatter={(val) => `${val.toFixed(1)}%`} />
                                 <Tooltip
-                                    cursor={{ fill: '#1e293b' }}
-                                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', color: '#f8fafc' }}
+                                    cursor={{ fill: 'rgba(255,107,53,0.05)' }}
+                                    contentStyle={{ backgroundColor: '#1A1A1A', borderColor: 'rgba(255,255,255,0.06)', color: '#f8fafc' }}
                                     formatter={(val) => [`${val.toFixed(2)}%`, 'Default Probability']}
                                 />
-                                <ReferenceLine y={stressData.base_pd * 100} stroke="#475569" strokeDasharray="3 3" />
+                                <ReferenceLine y={stressData.base_pd * 100} stroke="#FF6B35" strokeDasharray="3 3" strokeOpacity={0.3} />
                                 <Bar dataKey="pd" radius={[4, 4, 0, 0]} maxBarSize={60}>
                                     {chartData.map((entry, index) => (
                                         <Cell key={`cell-${index}`} fill={entry.color} />
@@ -124,7 +124,7 @@ export default function StressTestPanel({ analysisId, initialState }) {
         if (!whatifData && !loadingWhatif) {
             return (
                 <div className="text-center py-12">
-                    <Zap className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+                    <Zap className="w-12 h-12 text-amber-800 mx-auto mb-4" />
                     <p className="text-slate-400 mb-6 max-w-md mx-auto">
                         Apply deterministic macro-economic shocks (rate hikes, revenue crashes) to observe non-linear grade migration.
                     </p>
@@ -155,7 +155,7 @@ export default function StressTestPanel({ analysisId, initialState }) {
             <div className="animate-in fade-in slide-in-from-bottom-2 overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                     <thead>
-                        <tr className="border-b border-slate-700 bg-slate-800/50">
+                        <tr className="border-b border-white/[0.06] bg-[#1A1A1A]">
                             <th className="p-4 font-semibold text-slate-300">Shock Scenario</th>
                             <th className="p-4 font-semibold text-slate-300">Score Δ</th>
                             <th className="p-4 font-semibold text-slate-300">New PD</th>
@@ -165,9 +165,9 @@ export default function StressTestPanel({ analysisId, initialState }) {
                     </thead>
                     <tbody>
                         {whatifData.map((w, idx) => (
-                            <tr key={idx} className="border-b border-slate-800 hover:bg-slate-800/30 transition-colors">
+                            <tr key={idx} className="border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors">
                                 <td className="p-4">
-                                    <div className="font-medium text-slate-200">{w.name}</div>
+                                    <div className="font-medium text-white">{w.name}</div>
                                     <div className="text-xs text-slate-500 mt-1 line-clamp-1">{w.description}</div>
                                 </td>
                                 <td className="p-4">
@@ -179,8 +179,8 @@ export default function StressTestPanel({ analysisId, initialState }) {
                                 <td className="p-4 text-slate-300">{(w.new_pd * 100).toFixed(2)}%</td>
                                 <td className="p-4">
                                     <span className={`px-2 py-1 rounded text-xs font-bold ${w.new_grade >= 'A' ? 'bg-green-500/20 text-green-400' :
-                                            w.new_grade >= 'BB' ? 'bg-amber-500/20 text-amber-400' :
-                                                'bg-red-500/20 text-red-400'
+                                        w.new_grade >= 'BB' ? 'bg-amber-500/20 text-amber-400' :
+                                            'bg-red-500/20 text-red-400'
                                         }`}>
                                         {w.new_grade}
                                     </span>
@@ -200,13 +200,13 @@ export default function StressTestPanel({ analysisId, initialState }) {
     }
 
     return (
-        <div className="glass rounded-2xl border border-slate-700/50 mt-8 overflow-hidden">
-            <div className="flex border-b border-slate-700">
+        <div className="glass rounded-2xl border border-white/[0.06] mt-8 overflow-hidden">
+            <div className="flex border-b border-white/[0.06]">
                 <button
                     onClick={() => setActiveTab('montecarlo')}
                     className={`flex-1 py-4 font-semibold text-sm transition-colors border-b-2 ${activeTab === 'montecarlo'
-                            ? 'border-blue-500 text-blue-400 bg-blue-500/5'
-                            : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                        ? 'border-orange-500 text-orange-400 bg-orange-500/5'
+                        : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.02]'
                         }`}
                 >
                     <div className="flex items-center justify-center gap-2">
@@ -217,8 +217,8 @@ export default function StressTestPanel({ analysisId, initialState }) {
                 <button
                     onClick={() => setActiveTab('whatif')}
                     className={`flex-1 py-4 font-semibold text-sm transition-colors border-b-2 ${activeTab === 'whatif'
-                            ? 'border-amber-500 text-amber-400 bg-amber-500/5'
-                            : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                        ? 'border-amber-500 text-amber-400 bg-amber-500/5'
+                        : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.02]'
                         }`}
                 >
                     <div className="flex items-center justify-center gap-2">
@@ -237,9 +237,9 @@ export default function StressTestPanel({ analysisId, initialState }) {
 
 function MetricBox({ label, value, alert }) {
     return (
-        <div className={`p-4 rounded-xl border ${alert ? 'bg-red-500/10 border-red-500/30' : 'bg-slate-800/50 border-slate-700/50'}`}>
+        <div className={`p-4 rounded-xl border ${alert ? 'bg-red-500/10 border-red-500/30' : 'bg-[#1A1A1A] border-white/[0.06]'}`}>
             <div className="text-xs text-slate-400 mb-1">{label}</div>
-            <div className={`text-2xl font-bold ${alert ? 'text-red-400' : 'text-slate-200'}`}>
+            <div className={`text-2xl font-bold ${alert ? 'text-red-400' : 'text-white'}`}>
                 {value}
             </div>
         </div>

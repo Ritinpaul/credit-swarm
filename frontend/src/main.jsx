@@ -1,26 +1,29 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
-import App from './App.jsx'
+import App from './App'
 import './index.css'
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-    <React.StrictMode>
+createRoot(document.getElementById('root')).render(
+    <StrictMode>
         <BrowserRouter>
             <App />
             <Toaster
                 position="bottom-right"
                 toastOptions={{
                     style: {
-                        background: '#0f1629',
-                        color: '#e2e8f0',
-                        border: '1px solid rgba(255,255,255,0.08)',
+                        background: '#1A1A1A',
+                        color: '#f8fafc',
+                        borderRadius: '12px',
+                        border: '1px solid rgba(255,255,255,0.06)',
                     },
-                    success: { iconTheme: { primary: '#22c55e', secondary: '#0f1629' } },
-                    error: { iconTheme: { primary: '#ef4444', secondary: '#0f1629' } },
+                    iconTheme: {
+                        primary: '#FF6B35',
+                        secondary: '#1A1A1A',
+                    },
                 }}
             />
         </BrowserRouter>
-    </React.StrictMode>,
+    </StrictMode>
 )

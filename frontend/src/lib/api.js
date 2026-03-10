@@ -44,7 +44,7 @@ export async function getAnalysis(analysisId) {
   return data
 }
 
-/** Get all 16 agents. */
+/** Get all 18 agents. */
 export async function getAgents() {
   const { data } = await api.get('/api/agents')
   return data

@@ -1,5 +1,5 @@
 """
-REST API routes for Intelli-Credit.
+REST API routes for Credit-Swarm.
 
 Endpoints:
   POST /api/upload          -> Upload company documents
